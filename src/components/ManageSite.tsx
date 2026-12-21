@@ -20,6 +20,7 @@ async function fetchAllNames(table: string): Promise<{ id: string; name: string 
   return rows;
 }
 import TagSection from './tagSection.tsx';
+import SongIndexer from './SongIndexer.tsx';
 // import jsPDF from 'jspdf';
 import { useInView } from 'react-intersection-observer';
 import { useTranslation } from 'react-i18next';
@@ -459,6 +460,7 @@ const ManageSite: React.FC<ManageSiteProps> = ({ onSave }) => {
           </div>
         </div>
       )}
+      <SongIndexer />
       <div className="flex justify-end mb-4">
         <button
           onClick={handleSaveAll}
