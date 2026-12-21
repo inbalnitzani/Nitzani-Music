@@ -30,7 +30,7 @@ export function LanguageSwitch({ onChange, className = '' }: { onChange?: () => 
 
 export default function Header() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, isVisitor } = useAuth();
   const { role } = useProfile(user);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -38,7 +38,7 @@ export default function Header() {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    navigate('/login');
+    navigate('/');
   };
 
 
@@ -89,7 +89,7 @@ export default function Header() {
         </nav>
         <div className="flex items-center gap-4">
           <LanguageSwitch />
-          {user && (
+          {user && !isVisitor && (
             <button
               onClick={handleSignOut}
               className="p-2 rounded-lg text-[var(--color-muted)] hover:text-[var(--color-primary)] transition-colors"
@@ -157,7 +157,7 @@ export default function Header() {
 
           <div className="mt-3 border-t border-[var(--color-border)] pt-4 flex items-center justify-between">
             <LanguageSwitch onChange={() => setOpen(false)} />
-            {user && (
+            {user && !isVisitor && (
               <button className="btn btn-secondary text-sm" onClick={handleSignOut}>
                 <LogOut size={16} className="rtl:-scale-x-100" aria-hidden />
                 {t('header.sign_out')}

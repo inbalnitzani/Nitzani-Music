@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../hooks/useAuth";
@@ -30,7 +31,21 @@ const CalculatorPage: React.FC = () => {
     const [result, setResult] = useState<null | { total: number }>(null);
     const [name, setName] = useState("");
     const [priceTable, setPriceTable] = useState<PriceTable>([]);
-    const { user } = useAuth();
+    const { user, isVisitor } = useAuth();
+    // Visitors have no account, so the calculator asks for their contact details.
+    // Kept in this browser only, so they don't retype them next time.
+    const [contact, setContact] = useState<{ name: string; email: string; phone: string; company: string }>(() => {
+        try {
+            return { name: '', email: '', phone: '', company: '', ...JSON.parse(localStorage.getItem('calcContact') ?? '{}') };
+        } catch {
+            return { name: '', email: '', phone: '', company: '' };
+        }
+    });
+    useEffect(() => {
+        localStorage.setItem('calcContact', JSON.stringify(contact));
+    }, [contact]);
+    const updateContact = (field: keyof typeof contact) =>
+        (e: React.ChangeEvent<HTMLInputElement>) => setContact(c => ({ ...c, [field]: e.target.value }));
 
     // set price table
     const fetchPriceTable = async () => {
@@ -74,6 +89,10 @@ const CalculatorPage: React.FC = () => {
             alert("יש למלא את כל השדות");
             return;
         }
+        if (isVisitor && (!contact.name.trim() || !/^\S+@\S+\.\S+$/.test(contact.email.trim()))) {
+            alert(t('calculator.contact_required'));
+            return;
+        }
         const row = priceTable.find(
             row =>
                 row.license_type === productionType &&
@@ -91,10 +110,10 @@ const CalculatorPage: React.FC = () => {
         const total = base * SERVICE_FEE;
         setResult({ total });
         const log = {
-            name: user?.user_metadata.full_name,
-            email: user?.user_metadata.email,
-            phone: user?.user_metadata.phone,
-            company: user?.user_metadata.company,
+            name: isVisitor ? contact.name.trim() : user?.user_metadata.full_name,
+            email: isVisitor ? contact.email.trim() : user?.user_metadata.email,
+            phone: isVisitor ? contact.phone.trim() : user?.user_metadata.phone,
+            company: isVisitor ? contact.company.trim() : user?.user_metadata.company,
             composition_name: name,
             production_type: productionType,
             media: media,
@@ -231,6 +250,34 @@ const CalculatorPage: React.FC = () => {
                         </select>
                     </div>
                 </div>
+                {isVisitor && (
+                    <fieldset className="border-t border-gray-100 pt-6">
+                        <legend className="text-sm font-semibold text-gray-800 mb-3">{t('calculator.contact_title')}</legend>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label htmlFor="calc-name" className="block text-sm font-medium text-gray-700 mb-1">{t('calculator.contact_name')} *</label>
+                                <input id="calc-name" type="text" autoComplete="name" required value={contact.name} onChange={updateContact('name')} className="input-base w-full" />
+                            </div>
+                            <div>
+                                <label htmlFor="calc-email" className="block text-sm font-medium text-gray-700 mb-1">{t('calculator.contact_email')} *</label>
+                                <input id="calc-email" type="email" autoComplete="email" required value={contact.email} onChange={updateContact('email')} className="input-base w-full" dir="ltr" />
+                            </div>
+                            <div>
+                                <label htmlFor="calc-phone" className="block text-sm font-medium text-gray-700 mb-1">{t('calculator.contact_phone')}</label>
+                                <input id="calc-phone" type="tel" autoComplete="tel" value={contact.phone} onChange={updateContact('phone')} className="input-base w-full" dir="ltr" />
+                            </div>
+                            <div>
+                                <label htmlFor="calc-company" className="block text-sm font-medium text-gray-700 mb-1">{t('calculator.contact_company')}</label>
+                                <input id="calc-company" type="text" autoComplete="organization" value={contact.company} onChange={updateContact('company')} className="input-base w-full" />
+                            </div>
+                        </div>
+                        {/* Privacy notice at the point of collection (Privacy Protection Law, section 11) */}
+                        <p className="mt-3 text-xs leading-relaxed text-gray-500">
+                            {t('calculator.contact_notice')}{' '}
+                            <Link to="/privacy" className="underline hover:text-[var(--color-primary)]">{t('legal.privacy_link')}</Link>
+                        </p>
+                    </fieldset>
+                )}
                 <div className="flex justify-center mt-6">
                     <button
                         onClick={handleCalculate}

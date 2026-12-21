@@ -37,7 +37,14 @@
         "עולם": "World",
         "ישראל + עולם": "Israel + World",
         "media_explanation_title": "What is Basic package?",
-        "media_explanation": "Basic package includes all media in Israel and the world."
+        "media_explanation": "Basic package includes all media in Israel and the world.",
+        "contact_title": "Your contact details",
+        "contact_name": "Full name",
+        "contact_email": "Email",
+        "contact_phone": "Phone",
+        "contact_company": "Company / production",
+        "contact_required": "Please enter your name and a valid email",
+        "contact_notice": "We keep these details to show you a price estimate and get back to you about licensing. You are not legally required to give them, but we need a name and email to show a price. They are stored with our hosting providers, and you can ask to see, correct or delete them."
     },
     "header": {
         "home": "Home",
@@ -313,5 +320,13 @@
         "photo_error": "Couldn’t upload the photo. Try again.",
         "photo_type_error": "Use a JPG, PNG or WebP image.",
         "photo_size_error": "The photo must be 5 MB or smaller."
+    },
+    "legal": {
+        "privacy_title": "Privacy policy",
+        "accessibility_title": "Accessibility statement",
+        "privacy_link": "Privacy policy",
+        "notice_label": "Notice about browser storage",
+        "notice_text": "This site keeps an anonymous identifier and your preferences in your browser to run the service and measure use. We use no advertising cookies.",
+        "notice_ok": "Got it"
     }
 }

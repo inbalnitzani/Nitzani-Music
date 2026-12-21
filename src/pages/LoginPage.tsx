@@ -13,7 +13,8 @@ const LoginPage: React.FC = () => {
   const [companyName, setCompanyName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
+  // Sign-up is closed: only admins log in, visitors don't need an account
+  const isSignUp = false;
   const [info, setInfo] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const { t } = useTranslation();
@@ -66,11 +67,6 @@ const LoginPage: React.FC = () => {
 
 
 
-  const switchMode = () => {
-    setIsSignUp(!isSignUp);
-    setError('');
-    setInfo('');
-  };
 
   const fieldLabel = 'block mb-2 text-sm font-medium text-[var(--color-text-soft)]';
 
@@ -206,16 +202,6 @@ const LoginPage: React.FC = () => {
               </div>
             )}
             {info && <div role="status" className="mt-4 text-sm bg-green-50 text-green-700 px-4 py-3 rounded-xl">{info}</div>}
-            <p className="mt-6 text-[15px] text-[var(--color-muted)]">
-              {isSignUp ? t('login.have_account') : t('login.no_account')}{' '}
-              <button
-                className="font-medium text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] hover:underline"
-                onClick={switchMode}
-                type="button"
-              >
-                {isSignUp ? t('login.login_cta') : t('login.sign_up_cta')}
-              </button>
-            </p>
           </div>
         </div>
       </main>

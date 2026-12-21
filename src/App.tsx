@@ -13,6 +13,8 @@ import { useEffect, useMemo } from 'react';
 import './App.css'
 import SongFinderPage from './pages/SongFinderPage.tsx';
 import AuthorsPage from './pages/AuthorsPage.tsx';
+import LegalPage from './pages/LegalPage.tsx';
+import SiteFooter from './components/SiteFooter.tsx';
 import logo from './assets/logo.png';
 
 declare global {
@@ -28,7 +30,7 @@ function App() {
   // Enable RTL/LTR switching based on language
   const { isRTL } = useRTL();
   
-  const { user, loading: authLoading } = useAuth();
+  const { user, isVisitor, loading: authLoading } = useAuth();
   const { role, loading: profileLoading } = useProfile(user);
   
   // Memoize the admin status to prevent unnecessary re-renders
@@ -53,10 +55,13 @@ function App() {
       <Router>
         <Header />
           <Routes>
-            <Route path="/login" element={!user ? <LoginPage /> : <Navigate to="/" />} />
-            <Route path="/" element={user ? <CalculatorPage /> : <Navigate to="/login" />} />
+            {/* Login is for admins only; visitors browse with an anonymous session */}
+            <Route path="/login" element={isVisitor ? <LoginPage /> : <Navigate to="/" />} />
+            <Route path="/" element={<CalculatorPage />} />
             <Route path="/songs" element={user && isAdmin ? <AdminPage /> : <Navigate to="/login" />} />
-            <Route path="/calculator" element={user ? <CalculatorPage /> : <Navigate to="/login" />} />
+            <Route path="/calculator" element={<CalculatorPage />} />
+            <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+            <Route path="/accessibility" element={<LegalPage kind="accessibility" />} />
             <Route path="/monitoring" element={user && isAdmin ? <MonitoringPage /> : <Navigate to="/login" />} />
             <Route path="/find-a-song" element={user && isAdmin ? <SongFinderPage /> : <Navigate to="/login" />} />
             {/* Admin-only until the Artists page is configured */}
@@ -64,6 +69,7 @@ function App() {
             <Route path="/home" element={<Navigate to="/find-a-song" replace />} />
 
           </Routes>
+        <SiteFooter />
           <script src="./assets/vendor/preline/dist/preline.js"></script>
       </Router>
     </RTLProvider>
