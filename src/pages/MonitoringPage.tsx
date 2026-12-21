@@ -5,9 +5,13 @@ import { FileText } from 'lucide-react';
 import type { Log } from '../types/log.ts';
 import { exportUsageReportPDF } from "../utils/exportUsageReportPDF.tsx";
 import Pagination from '../components/Pagination.tsx';
+import SongFinderLogs from '../components/SongFinderLogs.tsx';
+
+type MonitoringTab = 'calculator' | 'song_finder';
 
 export default function MonitoringPage() {
     const { t } = useTranslation();
+    const [tab, setTab] = useState<MonitoringTab>('calculator');
     const [isLoading, setIsLoading] = useState(false);
     const [searchingHistory, setSearchingHistory] = useState<Log[]>([]);
     const [logsPerPage, setLogsPerPage] = useState(5); // default 5
@@ -75,6 +79,22 @@ export default function MonitoringPage() {
             <div className="flex justify-between items-center mb-4 sm:mb-6">
                 <h1 className="text-xl sm:text-2xl font-bold">{t('monitoring.monitoring')}</h1>
             </div>
+            <div role="tablist" className="flex gap-2 mb-4 sm:mb-6 border-b border-gray-200">
+                {(['calculator', 'song_finder'] as const).map(key => (
+                    <button
+                        key={key}
+                        role="tab"
+                        aria-selected={tab === key}
+                        onClick={() => setTab(key)}
+                        className={`px-4 py-2 -mb-px border-b-2 text-sm font-medium transition-colors ${tab === key
+                            ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
+                            : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+                    >
+                        {t(`monitoring.tab_${key}`)}
+                    </button>
+                ))}
+            </div>
+            {tab === 'song_finder' ? <SongFinderLogs /> : (<>
             {/* Modern Tailwind Table */}
             {isLoading && (
                 <div className="absolute inset-0 bg-white/50 flex items-center justify-center">
@@ -173,6 +193,7 @@ export default function MonitoringPage() {
                         fetchLogs(1, newSize);
                     }}
                 />
+            </>)}
             </div>
             )
 }
