@@ -77,9 +77,10 @@ export default function Header() {
       <div className="hidden sm:flex flex-1 items-center justify-between ms-10">
         <nav className="flex items-center gap-9">
           <NavLink to="/" end className={navLinkClass}>{t('header.home')}</NavLink>
-          <NavLink to="/authors" className={navLinkClass}>{t('header.people')}</NavLink>
           {role === 'admin' && (
             <>
+              {/* Admin-only until the Artists page is configured */}
+              <NavLink to="/authors" className={navLinkClass}>{t('header.people')}</NavLink>
               <NavLink to="/find-a-song" className={navLinkClass}>{t('header.song_finder')}</NavLink>
               <NavLink to="/songs" className={navLinkClass}>{t('header.songs')}</NavLink>
               <NavLink to="/monitoring" className={navLinkClass}>{t('header.monitor')}</NavLink>
@@ -136,12 +137,12 @@ export default function Header() {
           <NavLink to="/" end className={navLinkClass} onClick={() => setOpen(false)}>
             <span className="block py-2">{t('header.home')}</span>
           </NavLink>
-          <NavLink to="/authors" className={navLinkClass} onClick={() => setOpen(false)}>
-            <span className="block py-2">{t('header.people')}</span>
-          </NavLink>
-
           {role === 'admin' && (
             <>
+              {/* Admin-only until the Artists page is configured */}
+              <NavLink to="/authors" className={navLinkClass} onClick={() => setOpen(false)}>
+                <span className="block py-2">{t('header.people')}</span>
+              </NavLink>
               <NavLink to="/find-a-song" className={navLinkClass} onClick={() => setOpen(false)}>
                 <span className="block py-2">{t('header.song_finder')}</span>
               </NavLink>
