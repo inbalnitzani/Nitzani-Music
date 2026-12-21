@@ -1,7 +1,14 @@
+// One performance (recording) of a song; artists listed together sang it together
+export interface Performance {
+  id: number;
+  artists: { id: string; name: string }[];
+}
+
 export interface Song {
   id: string;
   title: string;
-  artists: string[];
+  artists: string[]; // every performer of the song, flattened (for filters and export)
+  performances?: Performance[];
   authors: string[];
   keywords: string[];
   lyrics: string;
@@ -29,6 +36,10 @@ export interface RawSongFromSupabase {
   is_free: boolean;
   score: number;
   song_artists?: { artists?: { name?: string } | null }[];
+  performances?: {
+    id: number;
+    performance_artists?: { artist_id: string; artists?: { id: string; name?: string } | null }[];
+  }[];
   song_authors?: { authors?: { name?: string } | null }[];
   song_keywords?: { keywords?: { name?: string } | null }[];
   song_genres?: { genres?: { name?: string } | null }[];

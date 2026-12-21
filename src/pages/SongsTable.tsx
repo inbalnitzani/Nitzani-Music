@@ -81,8 +81,9 @@ const AdminPage: React.FC = () => {
       const authorJoin = 'song_authors(author_id, authors (id, name))';
       const keywordJoin = 'song_keywords(keyword_id, keywords (id, name))';
       const genreJoin = 'song_genres(genre_id, genres (id, name))';
+      const performanceJoin = 'performances(id, performance_artists(artist_id, artists (id, name)))';
 
-      const selectString = `*, ${artistJoin}, ${authorJoin}, ${keywordJoin}, ${genreJoin}`;
+      const selectString = `*, ${artistJoin}, ${authorJoin}, ${keywordJoin}, ${genreJoin}, ${performanceJoin}`;
 
       // Filter and paginate on the server: filter_songs returns this page's ids (by score)
       // and the total. Fetching every song and filtering here only ever saw the first
@@ -167,6 +168,17 @@ const AdminPage: React.FC = () => {
           link: song.link,
           is_free: parseBoolean(song.is_free as unknown),
           score: Number(song.score),
+
+          // Oldest performance first; artists in one performance sang it together
+          performances: [...(song.performances || [])]
+            .sort((a, b) => a.id - b.id)
+            .map(p => ({
+              id: p.id,
+              artists: (p.performance_artists || [])
+                .map(pa => pa.artists)
+                .filter((a): a is { id: string; name: string } => Boolean(a?.name)),
+            }))
+            .filter(p => p.artists.length > 0),
 
           artists: [...new Set((song.song_artists || [])
             .map((sa: { artists?: { name?: string } | null }) => sa.artists?.name)
@@ -460,12 +472,23 @@ const AdminPage: React.FC = () => {
                 className="bg-white border-b hover:bg-gray-50 cursor-pointer"
                 onClick={() => handleEditSong(song)}
               >                <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{song.title}</td>
-                <td className="px-6 py-4 hidden sm:table-cell">
-                  <TagList 
-                    items={song.artists} 
-                    clickable={true}
-                    onClick={handleArtistClick}
-                  />
+                <td className="px-6 py-4 hidden sm:table-cell min-w-[13rem]">
+                  {song.performances?.length ? (
+                    <ul className="divide-y divide-dashed divide-gray-200">
+                      {song.performances.map(performance => (
+                        <li key={performance.id} className="flex flex-wrap items-center gap-1 py-1 first:pt-0 last:pb-0 whitespace-nowrap">
+                          {performance.artists.map((artist, i) => (
+                            <React.Fragment key={artist.id}>
+                              {i > 0 && <span className="text-xs text-gray-400">+</span>}
+                              <TagList items={[artist.name]} clickable={true} onClick={handleArtistClick} />
+                            </React.Fragment>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <TagList items={song.artists} clickable={true} onClick={handleArtistClick} />
+                  )}
                 </td>
                 <td className="hidden sm:table-cell px-6 py-4">
                   <TagList items={song.authors} colorClass="bg-green-100 text-green-800" clickable={true} onClick={handleAuthorClick} />

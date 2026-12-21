@@ -24,6 +24,16 @@ type ArtistOption = {
   label: string;
 };
 
+// A performance being edited: `id` is set once it exists in the database
+type PerformanceDraft = {
+  key: string;
+  id?: number;
+  artists: ArtistOption[];
+};
+
+let draftKey = 0;
+const newDraftKey = () => `draft-${++draftKey}`;
+
 const SongForm: React.FC<SongFormProps> = ({
   onClose,
   onSuccess,
@@ -50,8 +60,9 @@ const SongForm: React.FC<SongFormProps> = ({
     is_free: parseBoolean(song?.is_free as unknown),
     score: song?.score || 0
   });
-  const [selectedArtistIds, setSelectedArtistIds] = useState<string[]>([]);
-  const [selectedArtistOptions, setSelectedArtistOptions] = useState<ArtistOption[]>([]);
+  // Performances as loaded from the database (to diff against on save) and as edited
+  const [savedPerformances, setSavedPerformances] = useState<PerformanceDraft[]>([]);
+  const [performances, setPerformances] = useState<PerformanceDraft[]>([]);
   const [selectedAuthorOptions, setSelectedAuthorOptions] = useState<ArtistOption[]>([]);
   const [selectedKeywordOptions, setSelectedKeywordOptions] = useState<ArtistOption[]>([]);
   const [selectedGenreOptions, setSelectedGenreOptions] = useState<ArtistOption[]>([]);
@@ -60,24 +71,39 @@ const SongForm: React.FC<SongFormProps> = ({
   const [expanded, setExpanded] = React.useState<string | false>(false);
 
 
-  // Set selected artists for edit mode
+  // Load this song's performances fresh from the database, so saving diffs
+  // against what is really stored (the song passed in may be a cached copy)
   useEffect(() => {
-    if (isEditMode && song?.song_artists) {
-      const ids = song.song_artists.map(sa => sa.artist_id);
-      setSelectedArtistIds(ids);
-      // Preload selected artist options for display
-      if (ids.length > 0) {
-        (async () => {
-          const { data } = await supabase
-            .from('artists')
-            .select('id, name')
-            .in('id', ids);
-          setSelectedArtistOptions(
-            (data || []).map((a: { id: string; name: string }) => ({ value: a.id, label: a.name }))
-          );
-        })();
-      }
+    if (!isEditMode || !song?.id) {
+      const empty = [{ key: newDraftKey(), artists: [] }];
+      setSavedPerformances([]);
+      setPerformances(empty);
+      return;
     }
+    (async () => {
+      const { data, error } = await supabase
+        .from('performances')
+        .select('id, performance_artists(artist_id, artists(id, name))')
+        .eq('song_id', song.id)
+        .order('id');
+      if (error) {
+        console.error('Error loading performances:', error);
+        return;
+      }
+      const loaded: PerformanceDraft[] = (data || []).map(p => ({
+        key: `perf-${p.id}`,
+        id: p.id as number,
+        artists: ((p.performance_artists || []) as unknown as { artists: { id: string; name: string } | null }[])
+          .map(pa => pa.artists)
+          .filter((a): a is { id: string; name: string } => Boolean(a))
+          .map(a => ({ value: String(a.id), label: a.name })),
+      }));
+      setSavedPerformances(loaded);
+      setPerformances(loaded.length ? loaded : [{ key: newDraftKey(), artists: [] }]);
+    })();
+  }, [isEditMode, song?.id]);
+
+  useEffect(() => {
     if (isEditMode && song?.song_authors) {
       const ids = song.song_authors.map(sa => sa.author_id);
       if (ids.length > 0) {
@@ -105,7 +131,7 @@ const SongForm: React.FC<SongFormProps> = ({
         })();
       }
     }
-  }, [isEditMode, song?.id, song?.song_artists, song?.song_authors, song?.song_keywords, song?.song_genres]);
+  }, [isEditMode, song?.id, song?.song_authors, song?.song_keywords, song?.song_genres]);
 
   // Keep selected options strictly ID-based; do not preload by names
 
@@ -139,8 +165,8 @@ const SongForm: React.FC<SongFormProps> = ({
         songId = data.id;
       }
 
-      // Handle artists through song_artists table
-      await handleSongArtists(songId, selectedArtistIds);
+      // Performances; a database trigger keeps song_artists in step with them
+      await savePerformances(songId);
 
       // Handle authors through song_authors table
       {
@@ -221,30 +247,52 @@ const SongForm: React.FC<SongFormProps> = ({
     }
   };
 
-  const handleSongArtists = async (songId: string, artistIds: string[]) => {
-    try {
-      // Delete existing artist associations
-      const { error: delArtistsErr } = await supabase
-        .from('song_artists')
-        .delete()
-        .eq('song_id', songId);
-      if (delArtistsErr) throw delArtistsErr;
+  /** Writes the edited performances: deletes removed ones, adds new ones, and updates artists. */
+  const savePerformances = async (songId: string) => {
+    const artistIds = (p: PerformanceDraft) => [...new Set(p.artists.map(a => a.value))];
+    const kept = performances.filter(p => artistIds(p).length > 0);
+    const keptIds = new Set(kept.filter(p => p.id).map(p => p.id));
 
-      // Insert new artist associations
-      const uniqueArtistIds = Array.from(new Set(artistIds));
-      if (uniqueArtistIds.length > 0) {
-        const songArtistsData = uniqueArtistIds.map((artistId) => ({
-          song_id: songId,
-          artist_id: artistId,
-        }));
-        const { error: insArtistsErr } = await supabase
-          .from('song_artists')
-          .insert(songArtistsData);
-        if (insArtistsErr) throw insArtistsErr;
+    // Performances removed in the form, or left with no artists
+    const removed = savedPerformances.filter(p => !keptIds.has(p.id)).map(p => p.id!);
+    if (removed.length) {
+      const { error } = await supabase.from('performances').delete().in('id', removed);
+      if (error) throw error;
+    }
+
+    for (const performance of kept) {
+      const wanted = artistIds(performance);
+      if (!performance.id) {
+        const { data, error } = await supabase
+          .from('performances')
+          .insert({ song_id: songId })
+          .select('id')
+          .single();
+        if (error) throw error;
+        const { error: artistsError } = await supabase
+          .from('performance_artists')
+          .insert(wanted.map(artist_id => ({ performance_id: data.id, song_id: songId, artist_id })));
+        if (artistsError) throw artistsError;
+        continue;
       }
-    } catch (error) {
-      console.error('Error handling song artists:', error);
-      throw error;
+
+      const before = artistIds(savedPerformances.find(p => p.id === performance.id) ?? { key: '', artists: [] });
+      const toRemove = before.filter(id => !wanted.includes(id));
+      const toAdd = wanted.filter(id => !before.includes(id));
+      if (toRemove.length) {
+        const { error } = await supabase
+          .from('performance_artists')
+          .delete()
+          .eq('performance_id', performance.id)
+          .in('artist_id', toRemove);
+        if (error) throw error;
+      }
+      if (toAdd.length) {
+        const { error } = await supabase
+          .from('performance_artists')
+          .insert(toAdd.map(artist_id => ({ performance_id: performance.id, song_id: songId, artist_id })));
+        if (error) throw error;
+      }
     }
   };
 
@@ -269,11 +317,12 @@ const SongForm: React.FC<SongFormProps> = ({
     });
   };
 
-  const handleArtistsChange = (selected: MultiValue<ArtistOption>) => {
-    const options = dedupeOptions((selected as ArtistOption[]).filter(Boolean));
-    setSelectedArtistIds(options.map(opt => opt.value));
-    setSelectedArtistOptions(options);
+  const updatePerformance = (key: string, selected: MultiValue<ArtistOption>) => {
+    const artists = dedupeOptions((selected as ArtistOption[]).filter(Boolean));
+    setPerformances(prev => prev.map(p => (p.key === key ? { ...p, artists } : p)));
   };
+  const addPerformance = () => setPerformances(prev => [...prev, { key: newDraftKey(), artists: [] }]);
+  const removePerformance = (key: string) => setPerformances(prev => prev.filter(p => p.key !== key));
 
   // Async load options for artist search
   const loadArtistOptions = async (inputValue: string) => {
@@ -384,20 +433,44 @@ const SongForm: React.FC<SongFormProps> = ({
           </AccordionSummary>
           <AccordionDetails>
             <div>
-              <label className="block text-sm font-medium text-gray-700">{t('song_form.artists')}</label>
-              <AsyncSelect
-                isMulti
-                loadOptions={loadArtistOptions}
-                value={selectedArtistOptions}
-                onChange={handleArtistsChange}
-                className="mt-1"
-                classNamePrefix="tagselect"
-                placeholder={t('song_form.search_and_select_artists')}
-                menuPosition="fixed"
-                styles={{ menuPortal: (base) => ({ ...base, zIndex: 60 }) }}
-                isClearable
-                isSearchable
-              />
+              <label className="block text-sm font-medium text-gray-700">{t('song_form.performances')}</label>
+              <p className="text-xs text-gray-500 mb-2">{t('song_form.performances_help')}</p>
+              <div className="space-y-2">
+                {performances.map((performance, index) => (
+                  <div key={performance.key} className="flex items-start gap-2">
+                    <span className="mt-2 w-6 shrink-0 text-xs text-gray-500">{index + 1}.</span>
+                    <AsyncSelect
+                      isMulti
+                      loadOptions={loadArtistOptions}
+                      value={performance.artists}
+                      onChange={selected => updatePerformance(performance.key, selected)}
+                      className="flex-1"
+                      classNamePrefix="tagselect"
+                      placeholder={t('song_form.search_and_select_artists')}
+                      menuPosition="fixed"
+                      styles={{ menuPortal: (base) => ({ ...base, zIndex: 60 }) }}
+                      isClearable
+                      isSearchable
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removePerformance(performance.key)}
+                      className="mt-1 p-1.5 rounded-full text-gray-400 hover:text-red-600 hover:bg-red-50"
+                      title={t('song_form.remove_performance')}
+                      aria-label={t('song_form.remove_performance')}
+                    >
+                      <DeleteIcon fontSize="small" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={addPerformance}
+                className="mt-2 text-sm font-medium text-[var(--color-primary)] hover:underline"
+              >
+                + {t('song_form.add_performance')}
+              </button>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700">{t('song_form.authors')}</label>

@@ -87,7 +87,6 @@
         "edit_song": "Edit Song",
         "create_song": "Create Song",
         "export_songs": "Export Songs",
-        "manage_site": "Manage Site",
         "title": "Title",
         "artists": "Artists",
         "authors": "Authors",
@@ -195,8 +194,11 @@
         "search_and_select_keywords": "Search and select keywords",
         "title_and_link": "Title and Link",
         "artist_authors_genres_keywords": "Artist, Authors, Genres, Keywords",
-        "lyrics": "Lyrics",
-        "year_score_free": "Year, Score, Free"
+        "year_score_free": "Year, Score, Free",
+        "performances": "Performances",
+        "performances_help": "One line per performance. Artists on the same line sang it together; separate lines are separate performances.",
+        "add_performance": "Add performance",
+        "remove_performance": "Remove performance"
     },
     "monitoring": {
         "monitoring": "Monitoring",
@@ -255,12 +257,12 @@
         "hide_password": "Hide"
     },
     "pagination": {
-        "page":"Page",
-        "next":"Next",
-        "prev":"Back",
+        "page": "Page",
+        "next": "Next",
+        "prev": "Back",
         "rows_in_page": "Rows in page",
         "total": "Total",
-        "of":"Of"
+        "of": "Of"
     },
     "song_indexer": {
         "title": "Song Finder index",
