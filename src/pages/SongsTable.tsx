@@ -6,16 +6,18 @@ import SongFiltersComponent from '../components/SongFilters.tsx';
 import Modal from '../components/Modal.tsx';
 import SongForm from '../components/SongForm.tsx';
 import Export from '../components/Export.tsx';
-import { Tooltip } from 'react-tooltip';
 import TagList from '../components/TagList.tsx';
-import ManageSite from '../components/ManageSite.tsx';
 import { useTranslation } from 'react-i18next';
-import Pagination from '../components/Pagination.tsx';
-import Checkbox from '../components/Checkbox.tsx'
+import TableFooter from '../components/TableFooter.tsx';
 import YouTubeIcon from '@mui/icons-material/YouTube';
-import AudioFileIcon from '@mui/icons-material/AudioFile';
-import EditIcon from '@mui/icons-material/Edit';
-import AddIcon from '@mui/icons-material/Add';
+import { Download, Pencil, Plus } from 'lucide-react';
+
+// Soft badges with a thin ring, one colour per kind of tag
+const TAG_COLORS = {
+  author: 'bg-green-50 text-green-800 ring-green-700/15',
+  keyword: 'bg-pink-50 text-pink-800 ring-pink-700/15',
+  genre: 'bg-amber-50 text-amber-800 ring-amber-700/15',
+};
 
 const AdminPage: React.FC = () => {
   const parseBoolean = (value: unknown): boolean => {
@@ -31,7 +33,7 @@ const AdminPage: React.FC = () => {
   };
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [songsPerPage, setSongsPerPage] = useState(5); // default 5
+  const [songsPerPage, setSongsPerPage] = useState(20);
   const [songs, setSongs] = useState<Song[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -61,7 +63,6 @@ const AdminPage: React.FC = () => {
     };
   };
   const [currentFilters, setCurrentFilters] = useState<SongFilters>(getFiltersFromParams());
-  const [isManageSiteModalOpen, setIsManageSiteModalOpen] = useState(false);
 
   // Fetch songs
   const fetchSongs = async (filters: SongFilters, page: number, pageSize = songsPerPage) => {
@@ -370,48 +371,170 @@ const AdminPage: React.FC = () => {
 
   const totalPages = Math.ceil(totalSongs / songsPerPage)
 
+  const allSelected = songs.length > 0 && songs.every(song => selectedSongs.some(s => s.id === song.id));
+  const someSelected = !allSelected && songs.some(song => selectedSongs.some(s => s.id === song.id));
+  const th = 'px-4 py-3 text-start text-xs font-medium text-[var(--color-muted)] whitespace-nowrap';
+  const td = 'px-4 py-3 align-top';
+
   return (
     <div className="p-4 sm:p-8">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 sm:mb-6">
-        {/* title */}
-        <h1 className="text-xl sm:text-2xl font-bold hidden sm:block">
-          {t('songs.songs_table')}
-        </h1>
+      <div className="bg-white border border-[var(--color-border)] rounded-2xl shadow-[0_1px_2px_rgb(23_20_18/0.04)]">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[var(--color-border)]">
+          <h1 className="text-lg font-semibold text-[var(--color-text)]">{t('songs.songs_table')}</h1>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsExportModalOpen(true)}
+              disabled={selectedSongs.length === 0}
+              title={selectedSongs.length === 0 ? t('songs.export_hint') : undefined}
+              className="btn btn-secondary !px-3.5 !py-2 text-sm"
+            >
+              <Download size={16} aria-hidden />
+              {t('songs.export')}{selectedSongs.length > 0 && ` (${selectedSongs.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsEditSongModalOpen(true)}
+              className="btn btn-primary !px-3.5 !py-2 text-sm"
+            >
+              <Plus size={16} aria-hidden />
+              {t('songs.add_song')}
+            </button>
+          </div>
+        </div>
 
-        {/* buttons */}
-        <div className="flex flex-wrap justify-center gap-2 mt-2 sm:mt-0 sm:justify-end">
-          {/* Export button */}
-          <button
-            type="button"
-            data-tooltip-id="exportTip"
-            onClick={() => setIsExportModalOpen(true)}
-            className="btn btn-secondary rounded-full w-12 h-12 flex items-center justify-center">
-            <AudioFileIcon />
-          </button>
-          <Tooltip id="exportTip" place="top" content={t('songs.export_tooltip')} />
-          {/* Add Song Button */}
-          <button
-            type="button"
-            onClick={() => setIsEditSongModalOpen(true)}
-            className="btn btn-secondary rounded-full w-12 h-12 flex items-center justify-center"
-            data-tooltip-id="addTip">
-            <AddIcon />
-          </button>
-          <Tooltip id="addTip" place="top" content={t('songs.add_tooltip')} />
-          <button
-            type="button"
-            onClick={() => setIsManageSiteModalOpen(true)}
-            className="btn btn-secondary rounded-full w-12 h-12 flex items-center justify-center"
-            data-tooltip-id="manageTip">
-            <EditIcon />
-          </button>
-          <Tooltip id="manageTip" place="top" content={t('songs.manage_tooltip')} />
+        {/* Filters */}
+        <div className="px-5 py-3 border-b border-[var(--color-border)]">
+          <SongFiltersComponent filters={currentFilters} onFilterChange={handleFiltersChange} />
+        </div>
+
+        {/* Table */}
+        <div className="relative overflow-x-auto">
+          <table className="min-w-full text-sm">
+            <thead className="border-b border-[var(--color-border)]">
+              <tr>
+                <th scope="col" className="ps-5 pe-2 py-3 w-10">
+                  <input
+                    type="checkbox"
+                    aria-label={allSelected ? t('songs.cancel_selection') : t('songs.select_all_songs')}
+                    title={allSelected ? t('songs.cancel_selection') : t('songs.select_all_songs')}
+                    checked={allSelected}
+                    ref={el => { if (el) el.indeterminate = someSelected; }}
+                    onChange={handleSelectAllSongs}
+                    className="h-4 w-4 cursor-pointer accent-[var(--color-primary)]"
+                  />
+                </th>
+                <th scope="col" className={th}>{t('songs.title')}</th>
+                <th scope="col" className={`${th} hidden sm:table-cell`}>{t('songs.artists')}</th>
+                <th scope="col" className={`${th} hidden md:table-cell`}>{t('songs.authors')}</th>
+                <th scope="col" className={`${th} hidden lg:table-cell`}>{t('songs.keywords')}</th>
+                <th scope="col" className={`${th} hidden lg:table-cell`}>{t('songs.genres')}</th>
+                <th scope="col" className={`${th} hidden xl:table-cell`}>{t('songs.lyrics')}</th>
+                <th scope="col" className={`${th} hidden sm:table-cell`}>{t('songs.year')}</th>
+                <th scope="col" className={th}>{t('songs.link')}</th>
+                <th scope="col" className="pe-5 py-3 w-10"><span className="sr-only">{t('songs.edit_song')}</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--color-border)]">
+              {songs.map(song => {
+                const selected = selectedSongs.some(s => s.id === song.id);
+                return (
+                  <tr
+                    key={song.id}
+                    className={`cursor-pointer transition-colors ${selected ? 'bg-[var(--color-primary-light)]/40' : 'hover:bg-[var(--color-bg)]/70'}`}
+                    onClick={() => handleEditSong(song)}
+                  >
+                    <td className="ps-5 pe-2 py-3 align-top" onClick={e => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={song.title}
+                        checked={selected}
+                        onChange={() => handleSelectSong(song)}
+                        className="h-4 w-4 mt-0.5 cursor-pointer accent-[var(--color-primary)]"
+                      />
+                    </td>
+                    <td className={`${td} font-medium text-[var(--color-text)] min-w-[9rem]`}>{song.title}</td>
+                    <td className={`${td} hidden sm:table-cell min-w-[12rem]`}>
+                      {song.performances?.length ? (
+                        <ul className="space-y-1.5">
+                          {song.performances.map(performance => (
+                            <li key={performance.id} className="flex flex-wrap items-center gap-1">
+                              {performance.artists.map((artist, i) => (
+                                <React.Fragment key={artist.id}>
+                                  {i > 0 && <span className="text-xs text-[var(--color-muted)]">+</span>}
+                                  <TagList items={[artist.name]} clickable onClick={handleArtistClick} />
+                                </React.Fragment>
+                              ))}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <TagList items={song.artists} clickable onClick={handleArtistClick} />
+                      )}
+                    </td>
+                    <td className={`${td} hidden md:table-cell`}>
+                      <TagList items={song.authors} colorClass={TAG_COLORS.author} max={3} clickable onClick={handleAuthorClick} />
+                    </td>
+                    <td className={`${td} hidden lg:table-cell min-w-[12rem]`}>
+                      <TagList items={song.keywords} colorClass={TAG_COLORS.keyword} max={2} clickable onClick={handleKeywordClick} />
+                    </td>
+                    <td className={`${td} hidden lg:table-cell min-w-[9rem]`}>
+                      <TagList items={song.genres} colorClass={TAG_COLORS.genre} max={2} />
+                    </td>
+                    <td className={`${td} hidden xl:table-cell text-[var(--color-muted)] max-w-[16rem] truncate`}>{song.lyrics}</td>
+                    <td className={`${td} hidden sm:table-cell text-[var(--color-text-soft)] tabular-nums`}>{song.year}</td>
+                    <td className={td} onClick={e => e.stopPropagation()}>
+                      {song.link && (
+                        <a href={song.link} target="_blank" rel="noopener noreferrer"
+                          aria-label={t('songs.listen')}
+                          className="inline-flex items-center gap-1 text-xs text-[var(--color-text-soft)] hover:text-[var(--color-primary)]">
+                          <YouTubeIcon style={{ color: '#e20a17', fontSize: 20 }} />
+                        </a>
+                      )}
+                    </td>
+                    <td className="pe-5 py-3 align-top">
+                      <button
+                        type="button"
+                        aria-label={t('songs.edit_song')}
+                        title={t('songs.edit_song')}
+                        onClick={e => { e.stopPropagation(); handleEditSong(song); }}
+                        className="p-1 rounded-md text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-bg)]"
+                      >
+                        <Pencil size={15} aria-hidden />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!isLoading && songs.length === 0 && (
+                <tr><td colSpan={10} className="px-5 py-12 text-center text-[var(--color-muted)]">{t('songs.no_results')}</td></tr>
+              )}
+            </tbody>
+          </table>
+          {isLoading && (
+            <div className="absolute inset-0 bg-white/50 flex items-center justify-center">
+              <div className="w-6 h-6 border-2 border-[var(--color-primary)] border-t-transparent rounded-full animate-[spin_0.6s_linear_infinite]" />
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-[var(--color-border)]">
+          <TableFooter
+            page={currentPage}
+            pageSize={songsPerPage}
+            total={totalSongs}
+            onPageChange={handlePageChange}
+            pageSizeOptions={[10, 20, 50, 100]}
+            onPageSizeChange={(newSize: number) => {
+              setSongsPerPage(newSize);
+              setCurrentPage(1);
+              fetchSongs(currentFilters, 1, newSize);
+            }}
+          />
         </div>
       </div>
-      <SongFiltersComponent
-        filters={currentFilters}
-        onFilterChange={handleFiltersChange}
-      />
+
       {/* Edit Song Modal */}
       <Modal
         isOpen={isEditSongModalOpen}
@@ -432,118 +555,6 @@ const AdminPage: React.FC = () => {
       >
         <Export songsForExport={selectedSongs} />
       </Modal>
-      {/* Manage Site Modal */}
-      <Modal
-        isOpen={isManageSiteModalOpen}
-        onClose={() => setIsManageSiteModalOpen(false)}
-        title={t('songs.manage_site')}
-      >
-        <ManageSite onSave={() => {
-          setIsManageSiteModalOpen(false);
-          fetchSongs(currentFilters, currentPage, songsPerPage);
-        }} />
-      </Modal>
-      {/* Modern Tailwind Table */}
-      {isLoading && (
-        <div className="absolute inset-0 bg-white/50 flex items-center justify-center">
-          <div className="w-6 h-6 border-2 border-[var(--color-primary)] border-t-transparent rounded-full animate-[spin_0.6s_linear_infinite]"></div>
-        </div>
-      )}
-      <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
-        <table className="min-w-full table-auto text-sm text-left text-gray-500">
-          <thead className="text-xs text-gray-700 uppercase bg-gray-50">
-            <tr>
-              <th scope="col" className="px-6 py-3">{t('songs.title')}</th>
-              <th scope="col" className="hidden sm:table-cell px-6 py-3">{t('songs.artists')}</th>
-              <th scope="col" className="hidden sm:table-cell px-6 py-3">{t('songs.authors')}</th>
-              <th scope="col" className="hidden sm:table-cell px-6 py-3">{t('songs.keywords')}</th>
-              <th scope="col" className="hidden sm:table-cell px-6 py-3">{t('songs.genres')}</th>
-              <th scope="col" className="hidden sm:table-cell px-6 py-3">{t('songs.lyrics')}</th>
-              <th scope="col" className="hidden sm:table-cell px-6 py-3">{t('songs.year')}</th>
-              <th scope="col" className="px-6 py-3">{t('songs.link')}</th>
-              <th scope="col" className="px-6 py-3 cursor-pointer hover:bg-gray-100 hover:text-[var(--color-primary)]" data-tooltip-id="selectAllTip" onClick={() => handleSelectAllSongs()}>{t('songs.select')}</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {songs.map(song => (
-              <tr
-                key={song.id}
-                className="bg-white border-b hover:bg-gray-50 cursor-pointer"
-                onClick={() => handleEditSong(song)}
-              >                <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{song.title}</td>
-                <td className="px-6 py-4 hidden sm:table-cell min-w-[13rem]">
-                  {song.performances?.length ? (
-                    <ul className="divide-y divide-dashed divide-gray-200">
-                      {song.performances.map(performance => (
-                        <li key={performance.id} className="flex flex-wrap items-center gap-1 py-1 first:pt-0 last:pb-0 whitespace-nowrap">
-                          {performance.artists.map((artist, i) => (
-                            <React.Fragment key={artist.id}>
-                              {i > 0 && <span className="text-xs text-gray-400">+</span>}
-                              <TagList items={[artist.name]} clickable={true} onClick={handleArtistClick} />
-                            </React.Fragment>
-                          ))}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <TagList items={song.artists} clickable={true} onClick={handleArtistClick} />
-                  )}
-                </td>
-                <td className="hidden sm:table-cell px-6 py-4">
-                  <TagList items={song.authors} colorClass="bg-green-100 text-green-800" clickable={true} onClick={handleAuthorClick} />
-                </td>
-                <td className="px-6 py-4 hidden sm:table-cell">
-                  <TagList items={song.keywords} colorClass="bg-pink-100 text-pink-800" clickable={true} onClick={handleKeywordClick} />
-                </td>
-                <td className="px-6 py-4 hidden sm:table-cell">
-                  <TagList items={song.genres} colorClass="bg-yellow-100 text-yellow-800" />
-                </td>
-                <td className="px-6 py-4 truncate max-w-xs hidden sm:table-cell">{song.lyrics}</td>
-                <td className="px-6 py-4 hidden sm:table-cell">{song.year}</td>
-                <td className="px-6 py-4"><a href={song.link}
-                  className="text-[var(--color-primary)] hover:underline" target="_blank" rel="noopener noreferrer">
-                  {song.link ? <YouTubeIcon style={{ color: 'red' }} /> : ''}</a></td>
-                <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    id={`song-${song.id}`}
-                    checked={selectedSongs.some((s) => s.id === song.id)}
-                    onChange={() => handleSelectSong(song)}
-                  />
-
-
-
-                  {/* <label key={song.id} className="inline-flex items-center">
-                    <input
-                      type="checkbox"
-                      className="checkbox-base"
-                      checked={selectedSongs.some(s => s.id === song.id)}
-                      onClick={e => e.stopPropagation()}
-                      onChange={() => handleSelectSong(song)}
-                    />
-
-                  </label> */}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <Tooltip id="selectAllTip" place="top" content={selectedSongs.length === songs.length ? t('songs.cancel_selection') : t('songs.select_all_songs')} />
-
-      </div>
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={totalSongs}
-        pageSize={songsPerPage}
-        onPageChange={handlePageChange}
-        onPageSizeChange={(newSize: number) => {
-          setSongsPerPage(newSize);
-          setCurrentPage(1);
-          fetchSongs(currentFilters, 1, newSize);
-        }}
-      />
-
     </div>
   );
 }

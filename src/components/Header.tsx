@@ -75,7 +75,7 @@ export default function Header() {
 
       {/*Desktop Navigation */}
       <div className="hidden sm:flex flex-1 items-center justify-between ms-10">
-        <nav className="flex items-center gap-9">
+        <nav className="flex items-center gap-5 lg:gap-9 whitespace-nowrap">
           <NavLink to="/" end className={navLinkClass}>{t('header.home')}</NavLink>
           <NavLink to="/find-a-song" className={navLinkClass}>{t('header.song_finder')}</NavLink>
           {role === 'admin' && (
@@ -83,6 +83,7 @@ export default function Header() {
               {/* Admin-only until the Artists page is configured */}
               <NavLink to="/authors" className={navLinkClass}>{t('header.people')}</NavLink>
               <NavLink to="/songs" className={navLinkClass}>{t('header.songs')}</NavLink>
+              <NavLink to="/catalog" className={navLinkClass}>{t('header.catalog')}</NavLink>
               <NavLink to="/monitoring" className={navLinkClass}>{t('header.monitor')}</NavLink>
             </>
           )}
@@ -148,6 +149,9 @@ export default function Header() {
               </NavLink>
               <NavLink to="/songs" className={navLinkClass} onClick={() => setOpen(false)}>
                 <span className="block py-2">{t('header.songs')}</span>
+              </NavLink>
+              <NavLink to="/catalog" className={navLinkClass} onClick={() => setOpen(false)}>
+                <span className="block py-2">{t('header.catalog')}</span>
               </NavLink>
               <NavLink to="/monitoring" className={navLinkClass} onClick={() => setOpen(false)}>
                 <span className="block py-2">{t('header.monitor')}</span>
