@@ -25,6 +25,9 @@ export interface Person {
   is_represented: boolean;
   song_count: number;
   top_songs: PersonSong[];
+  /** Photographer and licence, for free-licence photos that require it */
+  photo_credit: string | null;
+  photo_credit_url: string | null;
   /** Signed URL for photo_path, filled in on the client */
   photo_url?: string;
 }

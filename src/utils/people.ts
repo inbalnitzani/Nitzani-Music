@@ -60,7 +60,8 @@ export async function uploadPhoto(kind: PersonKind, person: Person, file: File):
   // A new photo starts centred; the old framing was for a different picture
   const { error: updateError } = await supabase
     .from(kind)
-    .update({ photo_path: path, photo_x: DEFAULT_FRAMING.x, photo_y: DEFAULT_FRAMING.y, photo_zoom: DEFAULT_FRAMING.zoom })
+    // An uploaded photo is the uploader's own: drop the previous photo's credit
+    .update({ photo_path: path, photo_x: DEFAULT_FRAMING.x, photo_y: DEFAULT_FRAMING.y, photo_zoom: DEFAULT_FRAMING.zoom, photo_credit: null, photo_credit_url: null })
     .eq('id', person.id);
   if (updateError) {
     await supabase.storage.from(PHOTO_BUCKET).remove([path]);

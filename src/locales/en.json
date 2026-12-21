@@ -328,7 +328,8 @@
         "cancel": "Cancel",
         "photo_error": "Couldn’t upload the photo. Try again.",
         "photo_type_error": "Use a JPG, PNG or WebP image.",
-        "photo_size_error": "The photo must be 5 MB or smaller."
+        "photo_size_error": "The photo must be 5 MB or smaller.",
+        "photo_credit": "Photo:"
     },
     "legal": {
         "privacy_title": "Privacy policy",

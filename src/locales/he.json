@@ -334,7 +334,8 @@
         "cancel": "ביטול",
         "photo_error": "העלאת התמונה נכשלה. נסו שוב.",
         "photo_type_error": "יש להשתמש בתמונת JPG, PNG או WebP.",
-        "photo_size_error": "התמונה צריכה להיות עד 5MB."
+        "photo_size_error": "התמונה צריכה להיות עד 5MB.",
+        "photo_credit": "צילום:"
     },
     "legal": {
         "privacy_title": "מדיניות פרטיות",

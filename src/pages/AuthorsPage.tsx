@@ -194,7 +194,7 @@ function PersonCard({ kind, person, isAdmin, delay, onChange }: {
     setError(null);
     try {
       const { path, url } = await uploadPhoto(kind, person, file);
-      onChange({ photo_path: path, photo_url: url, photo_x: 50, photo_y: 50, photo_zoom: 1 });
+      onChange({ photo_path: path, photo_url: url, photo_x: 50, photo_y: 50, photo_zoom: 1, photo_credit: null, photo_credit_url: null });
       // Straight into framing, since a new photo is rarely centred right
       setIsFraming(true);
     } catch (err) {
@@ -263,6 +263,16 @@ function PersonCard({ kind, person, isAdmin, delay, onChange }: {
         </div>
         <h2 className="mt-4 w-full text-[20px] font-medium leading-tight text-[var(--color-text)] truncate"><bdi>{person.name}</bdi></h2>
         <p className="mt-1 text-sm text-[var(--color-muted)]">{t('people.song_count', { count: person.song_count })}</p>
+        {person.photo_url && person.photo_credit && (
+          <p className="mt-1 text-[11px] leading-snug text-[var(--color-muted)]">
+            {t('people.photo_credit')}{' '}
+            {person.photo_credit_url ? (
+              <a href={person.photo_credit_url} target="_blank" rel="noopener noreferrer" className="underline hover:text-[var(--color-primary)]">
+                <bdi>{person.photo_credit}</bdi>
+              </a>
+            ) : <bdi>{person.photo_credit}</bdi>}
+          </p>
+        )}
       </div>
 
       {person.top_songs.length > 0 ? (
