@@ -8,10 +8,9 @@ import { useProfile } from '../hooks/useProfile';
 import type { Person, PersonKind } from '../types/person';
 import { fetchPeople, MAX_PHOTO_BYTES, PHOTO_TYPES, savePhotoFraming, setRepresented, uploadPhoto } from '../utils/people';
 
-const TABS: { kind: PersonKind; labelKey: string }[] = [
-  { kind: 'authors', labelKey: 'people.tab_writers' },
-  { kind: 'artists', labelKey: 'people.tab_performers' },
-];
+// The page shows the writers (composers and lyricists) Nitzani represents. Performers
+// are not listed here; they are managed on the Catalog page.
+const kind: PersonKind = 'authors';
 
 // Admins viewing everyone can have 1,000+ cards; draw them a batch at a time
 const BATCH_SIZE = 60;
@@ -30,7 +29,6 @@ export default function AuthorsPage() {
   const { role } = useProfile(user);
   const isAdmin = role === 'admin';
 
-  const [kind, setKind] = useState<PersonKind>('authors');
   const [adminView, setAdminView] = useState<RepresentedView>('represented');
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState<Person[]>([]);
@@ -76,27 +74,9 @@ export default function AuthorsPage() {
           <p className="mt-4 text-[17px] sm:text-[19px] leading-[1.55] text-[var(--color-text-soft)]">{t('people.subtitle')}</p>
         </div>
 
-        {/* Tabs, name filter and admin view switch */}
+        {/* Name filter and admin view switch */}
         {/* Wrapping rows, not flex-col + sm:flex-row: the global `.rtl .native-flex .flex.flex-col` rule would keep them stacked */}
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <div role="tablist" aria-label={t('people.title')} className="flex gap-1 p-1 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] self-start">
-            {TABS.map(tab => (
-              <button
-                key={tab.kind}
-                type="button"
-                role="tab"
-                aria-selected={kind === tab.kind}
-                onClick={() => setKind(tab.kind)}
-                className={`px-4 py-2 rounded-lg text-[15px] font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.97] ${
-                  kind === tab.kind
-                    ? 'bg-[var(--color-text)] text-white'
-                    : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'
-                }`}
-              >
-                {t(tab.labelKey)}
-              </button>
-            ))}
-          </div>
 
           <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
             {isAdmin && (

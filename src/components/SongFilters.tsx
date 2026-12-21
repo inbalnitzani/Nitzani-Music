@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient.ts';
 import { useTranslation } from 'react-i18next';
 import TextField from '@mui/material/TextField';
 import Autocomplete from '@mui/material/Autocomplete';
+import { Search } from 'lucide-react';
 
 interface SongFiltersProps {
     filters: SongFilters;
@@ -80,27 +81,36 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
         })
     }
 
+    const hasFilters = Boolean(
+        filters?.searchText || filters?.authors?.length || filters?.artists?.length || filters?.keywords?.length
+    );
+
     // Loaders for Autocomplete are defined inline in onInputChange
 
     return (
-        <div className="bg-white p-4 rounded-lg shadow mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="flex flex-wrap items-start gap-3">
+            <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* Search */}
-                <div className='pt-4'>
-                    <TextField
-                        fullWidth
-                        variant="standard"
+                <label className="relative block">
+                    <span className="sr-only">{t('filters.search_placeholder')}</span>
+                    <Search size={16} className="absolute top-1/2 -translate-y-1/2 start-3 text-[var(--color-muted)]" aria-hidden />
+                    <input
+                        type="search"
                         placeholder={t('filters.search_placeholder')}
                         value={filters?.searchText || ''}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSearchChange(e.target.value)}
+                        className="w-full h-10 ps-9 pe-3 text-sm border border-[var(--color-border)] rounded-lg bg-white focus:outline-none focus:border-[var(--color-primary)]"
                     />
-                </div>
+                </label>
 
                 {/* Authors */}
                 <div >
                     <Autocomplete
                         multiple
                         freeSolo
+                        size="small"
+                        limitTags={2}
+                        className="filter-field"
                         id="authors-autocomplete"
                         options={authorOptions}
                         loading={authorLoading}
@@ -138,8 +148,9 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
                         renderInput={(params) => (
                             <TextField
                                 {...params}
-                                variant="standard"
-                                label={t('filters.search_and_select_authors')}
+                                size="small"
+                                placeholder={params.InputProps.startAdornment ? undefined : t('filters.search_and_select_authors')}
+                                inputProps={{ ...params.inputProps, 'aria-label': t('filters.search_and_select_authors') }}
                             />
                         )}
                     />
@@ -151,6 +162,9 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
                     <Autocomplete
                         multiple
                         freeSolo
+                        size="small"
+                        limitTags={2}
+                        className="filter-field"
                         id="artists-autocomplete"
                         options={artistOptions}
                         loading={artistLoading}
@@ -188,8 +202,9 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
                         renderInput={(params) => (
                             <TextField
                                 {...params}
-                                variant="standard"
-                                label={t('filters.search_and_select_artists')}
+                                size="small"
+                                placeholder={params.InputProps.startAdornment ? undefined : t('filters.search_and_select_artists')}
+                                inputProps={{ ...params.inputProps, 'aria-label': t('filters.search_and_select_artists') }}
                             />
                         )}
                     />
@@ -200,6 +215,9 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
                     <Autocomplete
                         multiple
                         freeSolo
+                        size="small"
+                        limitTags={2}
+                        className="filter-field"
                         id="keywords-autocomplete"
                         options={keywordOptions}
                         loading={keywordLoading}
@@ -237,23 +255,24 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
                         renderInput={(params) => (
                             <TextField
                                 {...params}
-                                variant="standard"
-                                label={t('filters.search_and_select_keywords')}
+                                size="small"
+                                placeholder={params.InputProps.startAdornment ? undefined : t('filters.search_and_select_keywords')}
+                                inputProps={{ ...params.inputProps, 'aria-label': t('filters.search_and_select_keywords') }}
                             />
                         )}
                     />
                 </div>
             </div>
-            {/* Clear Filters Button */}
-            <div className="mt-4 flex justify-end">
+            {/* Clear all, only when something is filtered */}
+            {hasFilters && (
                 <button
                     type="button"
-                    className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800"
+                    className="h-10 px-2 text-sm text-[var(--color-muted)] hover:text-[var(--color-text)] whitespace-nowrap"
                     onClick={handleClearFilters}
                 >
                     {t('filters.clear_filters')}
                 </button>
-            </div>
+            )}
         </div>
     )
 }

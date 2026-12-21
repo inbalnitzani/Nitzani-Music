@@ -14,6 +14,7 @@ import './App.css'
 import SongFinderPage from './pages/SongFinderPage.tsx';
 import AuthorsPage from './pages/AuthorsPage.tsx';
 import LegalPage from './pages/LegalPage.tsx';
+import CatalogPage from './pages/CatalogPage.tsx';
 import SiteFooter from './components/SiteFooter.tsx';
 import logo from './assets/logo.png';
 
@@ -62,6 +63,7 @@ function App() {
             <Route path="/calculator" element={<CalculatorPage />} />
             <Route path="/privacy" element={<LegalPage kind="privacy" />} />
             <Route path="/accessibility" element={<LegalPage kind="accessibility" />} />
+            <Route path="/catalog" element={user && isAdmin ? <CatalogPage /> : <Navigate to="/login" />} />
             <Route path="/monitoring" element={user && isAdmin ? <MonitoringPage /> : <Navigate to="/login" />} />
             <Route path="/find-a-song" element={<SongFinderPage />} />
             {/* Admin-only until the Artists page is configured */}

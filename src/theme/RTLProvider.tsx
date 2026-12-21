@@ -17,15 +17,19 @@ const ltrCache = createCache({
   stylisPlugins: [prefixer],
 });
 
-// Create RTL theme
-const rtlTheme = createTheme({
-  direction: 'rtl',
-});
-
-// Create LTR theme
-const ltrTheme = createTheme({
-  direction: 'ltr',
-});
+// Site colours and shapes for MUI parts (filter fields, pagination), so they match
+// the rest of the site instead of MUI's default blue.
+const shared = {
+  palette: {
+    primary: { main: '#e20a17', dark: '#a50812', light: '#fbeae7' },
+    text: { primary: '#171412', secondary: '#857c75' },
+    divider: '#e4ded7',
+  },
+  shape: { borderRadius: 8 },
+  typography: { fontFamily: "'Rubik', system-ui, sans-serif" },
+};
+const rtlTheme = createTheme({ ...shared, direction: 'rtl' });
+const ltrTheme = createTheme({ ...shared, direction: 'ltr' });
 
 interface RTLProviderProps {
   children: React.ReactNode;
