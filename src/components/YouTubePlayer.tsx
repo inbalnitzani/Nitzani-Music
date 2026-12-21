@@ -67,7 +67,7 @@ export default function YouTubePlayer({ link, title, onClose }: {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="native-flex fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

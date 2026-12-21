@@ -380,7 +380,8 @@ const AdminPage: React.FC = () => {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="bg-white border border-[var(--color-border)] rounded-2xl shadow-[0_1px_2px_rgb(23_20_18/0.04)]">
+      {/* native-flex: lay out rows with plain dir="rtl", not the global reversed-flex rule */}
+      <div className="native-flex bg-white border border-[var(--color-border)] rounded-2xl shadow-[0_1px_2px_rgb(23_20_18/0.04)]">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[var(--color-border)]">
           <h1 className="text-lg font-semibold text-[var(--color-text)]">{t('songs.songs_table')}</h1>
