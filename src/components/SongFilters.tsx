@@ -110,6 +110,7 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
                         freeSolo
                         size="small"
                         limitTags={2}
+                        className="filter-field"
                         id="authors-autocomplete"
                         options={authorOptions}
                         loading={authorLoading}
@@ -163,6 +164,7 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
                         freeSolo
                         size="small"
                         limitTags={2}
+                        className="filter-field"
                         id="artists-autocomplete"
                         options={artistOptions}
                         loading={artistLoading}
@@ -215,6 +217,7 @@ const SongFiltersComponent: React.FC<SongFiltersProps> = ({
                         freeSolo
                         size="small"
                         limitTags={2}
+                        className="filter-field"
                         id="keywords-autocomplete"
                         options={keywordOptions}
                         loading={keywordLoading}

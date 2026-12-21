@@ -57,7 +57,7 @@
         "song_finder": "Find a Song",
         "open_menu": "Open menu",
         "close_menu": "Close menu",
-        "people": "Artists",
+        "people": "Writers",
         "catalog": "Catalog"
     },
     "song_finder": {
@@ -118,7 +118,10 @@
         "manage_tooltip": "Manage the site",
         "export_hint": "Select songs in the table to export them",
         "listen": "Listen on YouTube",
-        "no_results": "No songs found"
+        "no_results": "No songs found",
+        "listen_to": "Listen to “{{title}}”",
+        "open_youtube": "Open on YouTube",
+        "close_player": "Close player"
     },
     "filters": {
         "search": "Search by title or lyrics",
@@ -289,8 +292,8 @@
     },
     "people": {
         "eyebrow": "Represented by Yair Nitzani Music",
-        "title": "Our artists",
-        "subtitle": "The writers and performers we represent, with their top songs.",
+        "title": "Our writers",
+        "subtitle": "The songwriters and composers we represent, with their top songs.",
         "tab_writers": "Writers",
         "tab_performers": "Performers",
         "filter_name": "Filter by name",
@@ -381,7 +384,8 @@
         "delete_unused": "No song uses this name, so it is safe to delete.",
         "delete_used": "{{count}} songs use this name and will lose it. If it duplicates another name, merge instead. This can't be undone.",
         "and_more": "and {{count}} more",
-        "index_help": "AI search only finds indexed songs. Renames, merges and deletions take the affected songs out of the index until the next update."
+        "index_help": "AI search only finds indexed songs. Renames, merges and deletions take the affected songs out of the index until the next update.",
+        "no_songs": "No songs"
     },
     "table": {
         "results": "{{from}}–{{to}} of {{total}} results",

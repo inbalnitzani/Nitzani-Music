@@ -5,26 +5,32 @@ import type { Profile } from '../types/profiles.ts';
 
 export function useProfile(user: User | null) {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Which user the profile above belongs to. Loading is worked out from it during render,
+  // so there is never a render where the user is known but their role isn't yet
+  // (that made admin pages redirect away on a fresh load).
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
       setProfile(null);
-      setLoading(false);
+      setLoadedFor(null);
       return;
     }
-    setLoading(true);
+    let cancelled = false;
     supabase
       .from('profiles')
       .select('id, updated_at, username, full_name, role')
       .eq('id', user.id)
-      .single()
+      .maybeSingle()
       .then(({ data }) => {
+        if (cancelled) return;
         setProfile(data);
-        setLoading(false);
+        setLoadedFor(user.id);
       });
-
+    return () => { cancelled = true; };
   }, [user]);
 
-  return { profile, loading, role: profile?.role || null };
-} 
+  const loading = Boolean(user) && loadedFor !== user!.id;
+  const current = user && loadedFor === user.id ? profile : null;
+  return { profile: current, loading, role: current?.role || null };
+}

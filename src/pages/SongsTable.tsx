@@ -10,6 +10,7 @@ import TagList from '../components/TagList.tsx';
 import { useTranslation } from 'react-i18next';
 import TableFooter from '../components/TableFooter.tsx';
 import YouTubeIcon from '@mui/icons-material/YouTube';
+import YouTubePlayer, { youTubeId } from '../components/YouTubePlayer';
 import { Download, Pencil, Plus } from 'lucide-react';
 
 // Soft badges with a thin ring, one colour per kind of tag
@@ -34,6 +35,7 @@ const AdminPage: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [songsPerPage, setSongsPerPage] = useState(20);
+  const [playing, setPlaying] = useState<{ link: string; title: string } | null>(null);
   const [songs, setSongs] = useState<Song[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -486,11 +488,20 @@ const AdminPage: React.FC = () => {
                     <td className={`${td} hidden sm:table-cell text-[var(--color-text-soft)] tabular-nums`}>{song.year}</td>
                     <td className={td} onClick={e => e.stopPropagation()}>
                       {song.link && (
-                        <a href={song.link} target="_blank" rel="noopener noreferrer"
-                          aria-label={t('songs.listen')}
-                          className="inline-flex items-center gap-1 text-xs text-[var(--color-text-soft)] hover:text-[var(--color-primary)]">
-                          <YouTubeIcon style={{ color: '#e20a17', fontSize: 20 }} />
-                        </a>
+                        youTubeId(song.link) ? (
+                          <button type="button" onClick={() => setPlaying({ link: song.link!, title: song.title })}
+                            aria-label={t('songs.listen_to', { title: song.title })}
+                            title={t('songs.listen')}
+                            className="inline-flex items-center rounded-md p-0.5 hover:bg-[var(--color-primary-light)]">
+                            <YouTubeIcon style={{ color: '#e20a17', fontSize: 20 }} />
+                          </button>
+                        ) : (
+                          <a href={song.link} target="_blank" rel="noopener noreferrer"
+                            aria-label={t('songs.listen_to', { title: song.title })}
+                            className="inline-flex items-center rounded-md p-0.5 hover:bg-[var(--color-primary-light)]">
+                            <YouTubeIcon style={{ color: '#e20a17', fontSize: 20 }} />
+                          </a>
+                        )
                       )}
                     </td>
                     <td className="pe-5 py-3 align-top">
@@ -555,6 +566,7 @@ const AdminPage: React.FC = () => {
       >
         <Export songsForExport={selectedSongs} />
       </Modal>
+      {playing && <YouTubePlayer link={playing.link} title={playing.title} onClose={() => setPlaying(null)} />}
     </div>
   );
 }

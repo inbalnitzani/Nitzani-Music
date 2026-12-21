@@ -9,7 +9,7 @@ import SongIndexer from '../components/SongIndexer.tsx';
 
 type Kind = 'artists' | 'authors' | 'keywords' | 'genres';
 type Tab = Kind | 'index';
-type Row = { id: number; name: string; song_count: number; total_count: number };
+type Row = { id: number; name: string; song_count: number; total_count: number; sample_songs: { id: number; title: string }[] };
 
 const TABS: Tab[] = ['artists', 'authors', 'keywords', 'genres', 'index'];
 const LINK: Record<Kind, { table: string; column: string; filterParam?: string }> = {
@@ -228,8 +228,8 @@ export default function CatalogPage() {
               <table className="min-w-full text-sm text-start">
                 <thead className="text-xs text-[var(--color-muted)] border-b border-[var(--color-border)]">
                   <tr>
-                    <th scope="col" className="px-5 py-3 text-start font-medium">{t('catalog.col_name')}</th>
-                    <th scope="col" className="px-5 py-3 text-start font-medium w-32">{t('catalog.col_songs')}</th>
+                    <th scope="col" className="px-5 py-3 text-start font-medium w-[30%]">{t('catalog.col_name')}</th>
+                    <th scope="col" className="px-5 py-3 text-start font-medium">{t('catalog.col_songs')}</th>
                     <th scope="col" className="px-5 py-3 w-36"><span className="sr-only">{t('catalog.col_actions')}</span></th>
                   </tr>
                 </thead>
@@ -269,19 +269,36 @@ export default function CatalogPage() {
                         ) : row.name}
                       </td>
                       <td className="px-5 py-2.5">
-                        {row.song_count > 0 && filterParam ? (
-                          <Link
-                            to={`/songs?${new URLSearchParams({ [filterParam]: row.name })}`}
-                            className="inline-flex min-w-[2.5rem] justify-center rounded-md border border-[var(--color-border)] px-2 py-0.5 text-xs text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
-                          >
-                            {row.song_count.toLocaleString()}
-                          </Link>
+                        {row.song_count === 0 ? (
+                          <span className="text-xs text-[var(--color-muted)]">{t('catalog.no_songs')}</span>
                         ) : (
-                          <span className={`inline-flex min-w-[2.5rem] justify-center rounded-md border px-2 py-0.5 text-xs ${
-                            row.song_count === 0 ? 'border-dashed border-[var(--color-border)] text-[var(--color-muted)]' : 'border-[var(--color-border)] text-[var(--color-text)]'
-                          }`}>
-                            {row.song_count.toLocaleString()}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+                            {row.sample_songs.map((song, i) => (
+                              <span key={song.id} className="inline-flex items-center gap-1.5">
+                                {i > 0 && <span className="text-[var(--color-border)]" aria-hidden>·</span>}
+                                <Link
+                                  to={`/songs?${new URLSearchParams({ searchText: song.title })}`}
+                                  className="text-[var(--color-text-soft)] hover:text-[var(--color-primary)] hover:underline"
+                                >
+                                  {song.title}
+                                </Link>
+                              </span>
+                            ))}
+                            {row.song_count > row.sample_songs.length && (
+                              filterParam ? (
+                                <Link
+                                  to={`/songs?${new URLSearchParams({ [filterParam]: row.name })}`}
+                                  className="ms-1 inline-flex rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-xs text-[var(--color-muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                                >
+                                  {t('catalog.and_more', { count: row.song_count - row.sample_songs.length })}
+                                </Link>
+                              ) : (
+                                <span className="ms-1 text-xs text-[var(--color-muted)]">
+                                  {t('catalog.and_more', { count: row.song_count - row.sample_songs.length })}
+                                </span>
+                              )
+                            )}
+                          </div>
                         )}
                       </td>
                       <td className="px-5 py-2.5">

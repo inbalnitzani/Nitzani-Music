@@ -55,9 +55,46 @@
 }
 
 /* RTL for specific components */
-.rtl .btn {
-  flex-direction: row-reverse;
+/* (Buttons need no RTL rule: the page is dir="rtl", so flex already runs right to left.) */
+
+/* The forms plugin gives every text input its own border and focus ring. Inside MUI
+   fields that draws a second box within the field, so leave those to MUI. */
+.MuiInputBase-input,
+.MuiInputBase-input:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background-color: transparent;
 }
+.MuiInputBase-input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+/* Songs table filter fields: look like the search box beside them (40px, thin warm
+   border, brand red on focus, small chips). Plain CSS: MUI's sx with the RTL plugin
+   crashed on these nested rules. */
+.filter-field .MuiOutlinedInput-root {
+  min-height: 40px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  background-color: #fff;
+  font-size: 14px;
+}
+.filter-field .MuiOutlinedInput-notchedOutline { border-color: var(--color-border); }
+.filter-field .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline { border-color: #d4ccc4; }
+.filter-field .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--color-primary);
+  border-width: 1px;
+}
+.filter-field .MuiChip-root {
+  height: 24px;
+  font-size: 12px;
+  border-radius: 6px;
+  background-color: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+.filter-field .MuiChip-deleteIcon { font-size: 16px; color: var(--color-primary-dark); opacity: 0.6; }
 
 .rtl .modal-content {
   text-align: right;
