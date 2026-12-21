@@ -385,7 +385,8 @@
         "delete_used": "{{count}} songs use this name and will lose it. If it duplicates another name, merge instead. This can't be undone.",
         "and_more": "and {{count}} more",
         "index_help": "AI search only finds indexed songs. Renames, merges and deletions take the affected songs out of the index until the next update.",
-        "no_songs": "No songs"
+        "no_songs": "No songs",
+        "represented": "Represented"
     },
     "table": {
         "results": "{{from}}–{{to}} of {{total}} results",

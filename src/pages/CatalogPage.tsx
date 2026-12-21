@@ -9,7 +9,7 @@ import SongIndexer from '../components/SongIndexer.tsx';
 
 type Kind = 'artists' | 'authors' | 'keywords' | 'genres';
 type Tab = Kind | 'index';
-type Row = { id: number; name: string; song_count: number; total_count: number; sample_songs: { id: number; title: string }[] };
+type Row = { id: number; name: string; song_count: number; total_count: number; sample_songs: { id: number; title: string }[]; is_represented: boolean };
 
 const TABS: Tab[] = ['artists', 'authors', 'keywords', 'genres', 'index'];
 const LINK: Record<Kind, { table: string; column: string; filterParam?: string }> = {
@@ -267,7 +267,16 @@ export default function CatalogPage() {
                             <button type="submit" className="btn btn-primary !px-3 !py-1.5 text-sm">{t('catalog.save')}</button>
                             <button type="button" className="btn btn-secondary !px-3 !py-1.5 text-sm" onClick={() => setEditingId(null)}>{t('catalog.cancel')}</button>
                           </form>
-                        ) : row.name}
+                        ) : (
+                          <span className="inline-flex items-center gap-2">
+                            {row.name}
+                            {row.is_represented && (
+                              <span className="rounded-md bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-primary-dark)]">
+                                {t('catalog.represented')}
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-2.5">
                         {row.song_count === 0 ? (
