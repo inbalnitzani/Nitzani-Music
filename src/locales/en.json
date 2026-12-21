@@ -84,7 +84,9 @@
         "refine_upbeat": "More upbeat",
         "refine_hebrew": "Hebrew only",
         "refine_calmer": "Calmer",
-        "refine_newer": "Newer songs"
+        "refine_newer": "Newer songs",
+        "rate_limited": "You've reached the search limit for now. Please try again in an hour, or contact us and we'll help.",
+        "ai_notice": "Search is powered by Google Gemini. Please don’t enter personal or confidential information."
     },
     "songs": {
         "songs_table": "Songs Table",

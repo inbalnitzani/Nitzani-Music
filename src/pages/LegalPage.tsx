@@ -33,7 +33,8 @@ function privacyHe(): Section[] {
       'לא נשלח לכם דיוור שיווקי בלי הסכמה נפרדת, ולא נמכור את המידע שלכם.',
     ] },
     { title: 'למי המידע מועבר', body: [
-      'המידע נשמר אצל ספקי שירות שמפעילים את האתר עבורנו: Supabase (מסד נתונים), Netlify (אחסון האתר), ו-Google (מנוע ה-AI של חיפוש השירים, שמקבל רק את טקסט החיפוש). חלק מהספקים שומרים מידע בשרתים מחוץ לישראל.',
+      'המידע נשמר אצל ספקי שירות שמפעילים את האתר עבורנו: Supabase (מסד נתונים) ו-Netlify (אחסון האתר). חלק מהספקים שומרים מידע בשרתים מחוץ לישראל.',
+      'חיפוש השירים בעזרת AI מופעל על ידי Google Gemini. הטקסט שאתם כותבים בחיפוש נשלח ל-Google, ו-Google רשאית להשתמש בו לשיפור השירותים שלה. אל תכתבו בחיפוש פרטים אישיים או מידע סודי. אנחנו שומרים את החיפושים ואת התוצאות כדי לתפעל ולשפר את השירות.',
       'נעביר מידע לגורם אחר רק אם החוק מחייב זאת, או בהסכמתכם.',
     ] },
     { title: 'עוגיות ואחסון בדפדפן', body: [
@@ -71,7 +72,8 @@ function privacyEn(): Section[] {
       'We will not send you marketing without separate consent, and we never sell your data.',
     ] },
     { title: 'Who receives it', body: [
-      'Data is stored by service providers that run the site for us: Supabase (database), Netlify (hosting) and Google (the AI behind song search, which receives only the search text). Some keep data on servers outside Israel.',
+      'Data is stored by service providers that run the site for us: Supabase (database) and Netlify (hosting). Some keep data on servers outside Israel.',
+      'AI song search is powered by Google Gemini. What you type in the search is sent to Google, which may use it to improve its services, so do not enter personal or confidential information. We keep searches and their results to run and improve the service.',
       'We share data with anyone else only where the law requires it or with your consent.',
     ] },
     { title: 'Cookies and browser storage', body: ['We use no advertising cookies or third-party tracking. We keep only what the site needs in your browser: the anonymous identifier, your language and your calculator details. You can clear these at any time in your browser settings.'] },

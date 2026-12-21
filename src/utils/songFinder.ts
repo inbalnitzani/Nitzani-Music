@@ -1,4 +1,8 @@
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../supabaseClient';
+
+/** The visitor has used up their searches for now (the server answers 429). */
+export class SongFinderLimitError extends Error {}
 import type { ChatMessage, SongFinderResponse } from '../types/songFinder';
 
 // Set VITE_SONG_FINDER_MOCK=true in .env.local to try the page before the
@@ -27,6 +31,7 @@ export async function askSongFinder(messages: ChatMessage[]): Promise<SongFinder
     },
   });
 
+  if (error instanceof FunctionsHttpError && error.context?.status === 429) throw new SongFinderLimitError();
   if (error) throw error;
   if (!data || !Array.isArray(data.songs)) throw new Error('Unexpected response from suggest-songs');
   return data;

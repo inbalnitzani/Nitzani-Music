@@ -63,7 +63,7 @@ function App() {
             <Route path="/privacy" element={<LegalPage kind="privacy" />} />
             <Route path="/accessibility" element={<LegalPage kind="accessibility" />} />
             <Route path="/monitoring" element={user && isAdmin ? <MonitoringPage /> : <Navigate to="/login" />} />
-            <Route path="/find-a-song" element={user && isAdmin ? <SongFinderPage /> : <Navigate to="/login" />} />
+            <Route path="/find-a-song" element={<SongFinderPage />} />
             {/* Admin-only until the Artists page is configured */}
             <Route path="/authors" element={user && isAdmin ? <AuthorsPage /> : <Navigate to="/login" />} />
             <Route path="/home" element={<Navigate to="/find-a-song" replace />} />

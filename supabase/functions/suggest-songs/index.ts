@@ -97,6 +97,32 @@ function describeCandidate(c: Candidate): string {
   return fields.join(' | ');
 }
 
+// Visitors (anonymous sessions) share the Gemini quota with everyone, so each is limited.
+// Admins are not. Requests turned away by the limit don't count towards it.
+const VISITOR_LIMIT_PER_HOUR = 10;
+const VISITOR_LIMIT_PER_DAY = 30;
+
+/** True if this visitor has used up their searches for the hour or the day. */
+async function overVisitorLimit(admin: SupabaseClient, userId: string): Promise<boolean> {
+  const count = async (sinceMs: number) => {
+    const { count, error } = await admin
+      .from('song_finder_logs')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .neq('http_status', 429)
+      .gte('created_at', new Date(Date.now() - sinceMs).toISOString());
+    if (error) throw error;
+    return count ?? 0;
+  };
+  const [lastHour, lastDay] = await Promise.all([count(60 * 60 * 1000), count(24 * 60 * 60 * 1000)]);
+  return lastHour >= VISITOR_LIMIT_PER_HOUR || lastDay >= VISITOR_LIMIT_PER_DAY;
+}
+
+async function isAdmin(admin: SupabaseClient, userId: string): Promise<boolean> {
+  const { data } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle();
+  return data?.role === 'admin';
+}
+
 /** The signed-in user behind the request, if any (the anon key alone has none). */
 async function requestUser(admin: SupabaseClient, req: Request): Promise<{ id: string; email: string | null } | null> {
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
@@ -116,12 +142,11 @@ interface LogEntry {
 }
 
 /** Writes one row to song_finder_logs. Never throws: logging must not break the search. */
-async function logRequest(admin: SupabaseClient, req: Request, entry: LogEntry) {
+async function logRequest(admin: SupabaseClient, user: { id: string; email: string | null }, entry: LogEntry) {
   try {
-    const user = await requestUser(admin, req).catch(() => null);
     const { error } = await admin.from('song_finder_logs').insert({
-      user_id: user?.id ?? null,
-      user_email: user?.email ?? null,
+      user_id: user.id,
+      user_email: user.email,
       brief: entry.brief,
       is_follow_up: entry.isFollowUp,
       status: entry.httpStatus === 200 ? 'success' : 'error',
@@ -152,15 +177,24 @@ Deno.serve(async req => {
   // Service role: the catalog is admin-only under RLS, and only this function reads it
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
+  // Only the site may search: every page has a session (anonymous for visitors).
+  // Calls with just the public key are refused, so the search can't be scripted from outside.
+  const user = await requestUser(admin, req).catch(() => null);
+  if (!user) return json({ error: 'Sign-in required' }, 401);
+
   const userMessages = messages.filter(m => m.role === 'user');
   const base = { brief: userMessages[userMessages.length - 1].content, isFollowUp: userMessages.length > 1 };
   // Record the outcome, then answer; the log write is quick and never fails the request
   const finish = async (body: unknown, status: number, extra: Partial<LogEntry> = {}) => {
-    await logRequest(admin, req, { ...base, httpStatus: status, durationMs: Date.now() - started, ...extra });
+    await logRequest(admin, user, { ...base, httpStatus: status, durationMs: Date.now() - started, ...extra });
     return json(body, status);
   };
 
   try {
+    if (!(await isAdmin(admin, user.id)) && (await overVisitorLimit(admin, user.id))) {
+      return await finish({ error: 'rate_limited' }, 429, { errorMessage: 'Visitor search limit reached' });
+    }
+
     // Search with everything the client has said, so "more upbeat" still carries the brief
     const searchQuery = userMessages.map(m => m.content).join('\n');
     const queryEmbedding = await embed(queryText(searchQuery));

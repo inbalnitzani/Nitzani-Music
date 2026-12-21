@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, ArrowUpRight, Music, Plus } from 'lucide-react';
 import type { ChatMessage, SuggestedSong } from '../types/songFinder';
-import { askSongFinder, MAX_MESSAGE_LENGTH } from '../utils/songFinder';
+import { askSongFinder, MAX_MESSAGE_LENGTH, SongFinderLimitError } from '../utils/songFinder';
 import BrandArc from '../components/BrandArc';
 
 const EXAMPLE_KEYS = ['example_1', 'example_2', 'example_3'] as const;
@@ -40,7 +40,7 @@ export default function SongFinderPage() {
       setMessages([...next, { role: 'assistant', content: reply, songs: songs.slice(0, 5) }]);
     } catch (err) {
       console.error('Song finder error:', err);
-      setError(t('song_finder.error'));
+      setError(t(err instanceof SongFinderLimitError ? 'song_finder.rate_limited' : 'song_finder.error'));
       // Put the brief back so the client can retry without retyping
       setMessages(messages);
       setInput(brief);
@@ -129,6 +129,7 @@ export default function SongFinderPage() {
                 <span className="ms-auto">{sendButton}</span>
               </div>
             </form>
+            <p className="mt-2 text-xs text-[var(--color-muted)]">{t('song_finder.ai_notice')}</p>
             {errorAlert}
 
             <p className="mt-11 text-sm font-medium text-[var(--color-muted)]">{t('song_finder.examples_label')}</p>

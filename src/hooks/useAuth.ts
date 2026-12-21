@@ -36,7 +36,16 @@ export function useAuth() {
         };
 
         const getSession = async () => {
-            const { data } = await supabase.auth.getSession();
+            let { data } = await supabase.auth.getSession();
+            // A visitor saved in this browser may since have been removed on the server:
+            // drop that session (locally) and start a fresh one.
+            if (data.session?.user.is_anonymous) {
+                const { error } = await supabase.auth.getUser();
+                if (error) {
+                    await supabase.auth.signOut({ scope: 'local' });
+                    ({ data } = await supabase.auth.getSession());
+                }
+            }
             if (!data.session) {
                 await ensureVisitorSession();
                 const { data: after } = await supabase.auth.getSession();
