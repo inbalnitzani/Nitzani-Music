@@ -1,6 +1,26 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../supabaseClient.ts';
+
+// The API returns at most 1,000 rows per request, and there are more writers and
+// performers than that, so read whole name lists one page at a time.
+const NAME_PAGE = 1000;
+async function fetchAllNames(table: string): Promise<{ id: string; name: string }[]> {
+  const rows: { id: string; name: string }[] = [];
+  for (let from = 0; ; from += NAME_PAGE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select('id, name')
+      .order('name')
+      .order('id')
+      .range(from, from + NAME_PAGE - 1);
+    if (error || !data) break;
+    rows.push(...data);
+    if (data.length < NAME_PAGE) break;
+  }
+  return rows;
+}
 import TagSection from './tagSection.tsx';
+import SongIndexer from './SongIndexer.tsx';
 // import jsPDF from 'jspdf';
 import { useInView } from 'react-intersection-observer';
 import { useTranslation } from 'react-i18next';
@@ -240,7 +260,7 @@ const ManageSite: React.FC<ManageSiteProps> = ({ onSave }) => {
           setDeleted = setDeletedAuthors;
           setAdded = setNewAuthors;
           fetchTags = async () => {
-            const { data } = await supabase.from('authors').select('id, name').order('name');
+            const data = await fetchAllNames('authors');
             setAuthors(data || []);
           };
           break;
@@ -251,7 +271,7 @@ const ManageSite: React.FC<ManageSiteProps> = ({ onSave }) => {
           setDeleted = setDeletedArtists;
           setAdded = setNewArtists;
           fetchTags = async () => {
-            const { data } = await supabase.from('artists').select('id, name').order('name');
+            const data = await fetchAllNames('artists');
             setArtists(data || []);
           };
           break;
@@ -262,7 +282,7 @@ const ManageSite: React.FC<ManageSiteProps> = ({ onSave }) => {
           setDeleted = setDeletedKeywords;
           setAdded = setNewKeywords;
           fetchTags = async () => {
-            const { data } = await supabase.from('keywords').select('id, name').order('name');
+            const data = await fetchAllNames('keywords');
             setKeywords(data || []);
           };
           break;
@@ -273,7 +293,7 @@ const ManageSite: React.FC<ManageSiteProps> = ({ onSave }) => {
           setDeleted = setDeletedGenres;
           setAdded = setNewGenres;
           fetchTags = async () => {
-            const { data } = await supabase.from('genres').select('id, name').order('name');
+            const data = await fetchAllNames('genres');
             setGenres(data || []);
           };
           break;
@@ -440,6 +460,7 @@ const ManageSite: React.FC<ManageSiteProps> = ({ onSave }) => {
           </div>
         </div>
       )}
+      <SongIndexer />
       <div className="flex justify-end mb-4">
         <button
           onClick={handleSaveAll}

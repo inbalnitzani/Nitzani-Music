@@ -84,62 +84,51 @@ const AdminPage: React.FC = () => {
 
       const selectString = `*, ${artistJoin}, ${authorJoin}, ${keywordJoin}, ${genreJoin}`;
 
-      let query = supabase
-        .from('songs')
-        .select(selectString, { count: 'exact' });
+      // Filter and paginate on the server: filter_songs returns this page's ids (by score)
+      // and the total. Fetching every song and filtering here only ever saw the first
+      // 1,000 rows, the most the API returns in one request.
+      const nonEmpty = (values?: string[]) => (values && values.length > 0 ? values : null);
+      const { data: page_, error: filterError } = await supabase.rpc('filter_songs', {
+        search: filters.searchText || null,
+        artist_names: nonEmpty(filters.artists),
+        author_names: nonEmpty(filters.authors),
+        keyword_names: nonEmpty(filters.keywords),
+        genre_names: nonEmpty(filters.genres),
+        page_offset: from,
+        page_size: pageSize,
+      });
 
-      // Only apply text search filter to the query
-      if (filters.searchText) {
-        query = query.or(`title.ilike.%${filters.searchText}%,lyrics.ilike.%${filters.searchText}%`);
-      }
-
-      // Get all songs first, then filter in JavaScript
-      const { data: allSongsData, error: songsError, count: totalSongs } = await query
-        .order('score', { ascending: false })
-        .order('id', { ascending: true }); // Secondary ordering for consistency
-
-      if (songsError) {
-        console.error('Error fetching songs:', songsError);
+      if (filterError) {
+        console.error('Error filtering songs:', filterError);
         setSongs([]);
         setTotalSongs(0);
         setIsLoading(false);
         return;
       }
 
-      // Filter songs in JavaScript based on artists, authors, keywords
-      let filteredSongs = allSongsData || [];
-      
-      if (filters.artists?.length && filters.artists.length > 0) {
-        filteredSongs = filteredSongs.filter((song: any) => {
-          const songArtists = (song.song_artists || [])
-            .map((sa: any) => sa.artists?.name)
-            .filter(Boolean);
-          return filters.artists!.some(filterArtist => songArtists.includes(filterArtist));
-        });
-      }
+      const { ids: pageIds, total: totalFilteredSongs } = page_ as { ids: number[]; total: number };
 
-      if (filters.authors?.length && filters.authors.length > 0) {
-        filteredSongs = filteredSongs.filter((song: any) => {
-          const songAuthors = (song.song_authors || [])
-            .map((sa: any) => sa.authors?.name)
-            .filter(Boolean);
-          return filters.authors!.some(filterAuthor => songAuthors.includes(filterAuthor));
-        });
-      }
+      let songsData: unknown[] = [];
+      if (pageIds.length > 0) {
+        const { data: pageSongs, error: songsError } = await supabase
+          .from('songs')
+          .select(selectString)
+          .in('id', pageIds);
 
-      if (filters.keywords?.length && filters.keywords.length > 0) {
-        filteredSongs = filteredSongs.filter((song: any) => {
-          const songKeywords = (song.song_keywords || [])
-            .map((sk: any) => sk.keywords?.name)
-            .filter(Boolean);
-          return filters.keywords!.some(filterKeyword => songKeywords.includes(filterKeyword));
-        });
-      }
+        if (songsError) {
+          console.error('Error fetching songs:', songsError);
+          setSongs([]);
+          setTotalSongs(0);
+          setIsLoading(false);
+          return;
+        }
 
-      // Apply pagination to filtered results
-      const totalFilteredSongs = filteredSongs.length;
-      const paginatedSongs = filteredSongs.slice(from, to + 1);
-      const songsData = paginatedSongs;
+        // Keep filter_songs' order (score, then id)
+        const position = new Map(pageIds.map((id, index) => [id, index]));
+        songsData = [...(pageSongs ?? [])].sort(
+          (a, b) => position.get((a as { id: number }).id)! - position.get((b as { id: number }).id)!,
+        );
+      }
 
       // Map for display, and also keep join-table IDs for editing
       if (Array.isArray(songsData) && songsData.length > 0) {
@@ -209,7 +198,6 @@ const AdminPage: React.FC = () => {
 
         setSongs(songsWithDetails as unknown as Song[]);
         console.log(`Page ${page} results (${songsWithDetails.length} unique songs):`, songsWithDetails.map(s => ({ id: s.id, title: s.title, score: s.score })));
-        console.log(`Filtered from ${totalSongs || 0} total songs to ${totalFilteredSongs} matching songs`);
       } else {
         setSongs([]);
         console.log(`Page ${page} results: No songs found`);
