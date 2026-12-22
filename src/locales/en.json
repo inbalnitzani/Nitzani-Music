@@ -248,7 +248,8 @@
         "sf_searches": "searches",
         "sf_failed_count": "failed",
         "sf_only_errors": "Show only failures",
-        "sf_empty": "No searches yet"
+        "sf_empty": "No searches yet",
+        "tab_acum_prices": "ACUM prices"
     },
     "login": {
         "login": "Login",
@@ -395,5 +396,35 @@
         "prev": "Prev",
         "next": "Next",
         "rows_per_page": "Rows per page"
+    },
+    "acum": {
+        "intro": "Calculator prices update automatically once a day from ACUM's tariff page (sync, feature and documentary).",
+        "source": "ACUM tariff page",
+        "fee_note": "These are ACUM's base prices. Our fee is added on top in the calculator and is not changed by the sync.",
+        "last_check": "Last check",
+        "last_change": "Last price change",
+        "never": "Not checked yet",
+        "check_now": "Check now",
+        "checking": "Checking…",
+        "held_title": "Price change waiting for approval",
+        "held_body": "The last check found unusually large changes, so they were not applied. Check them on ACUM's page and apply them if they are right.",
+        "apply_anyway": "Apply the changes",
+        "history": "Check history",
+        "no_runs": "No checks yet.",
+        "status_unchanged": "No change",
+        "status_updated": "Updated",
+        "status_held": "Waiting for approval",
+        "status_error": "Error",
+        "trigger_schedule": "Automatic",
+        "trigger_admin": "Manual",
+        "n_changes_one": "1 change",
+        "n_changes_other": "{{count}} changes",
+        "change_added": "Added:",
+        "change_removed": "Removed:",
+        "level_1": "Up to 1 min",
+        "level_2": "1-2 min",
+        "level_3": "2-3 min",
+        "level_4": "3-4 min",
+        "extra_minute": "Extra minute"
     }
 }

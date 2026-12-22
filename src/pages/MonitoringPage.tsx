@@ -6,8 +6,9 @@ import type { Log } from '../types/log.ts';
 import { exportUsageReportPDF } from "../utils/exportUsageReportPDF.tsx";
 import Pagination from '../components/Pagination.tsx';
 import SongFinderLogs from '../components/SongFinderLogs.tsx';
+import AcumPricesPanel from '../components/AcumPricesPanel.tsx';
 
-type MonitoringTab = 'calculator' | 'song_finder';
+type MonitoringTab = 'calculator' | 'song_finder' | 'acum_prices';
 
 export default function MonitoringPage() {
     const { t } = useTranslation();
@@ -80,7 +81,7 @@ export default function MonitoringPage() {
                 <h1 className="text-xl sm:text-2xl font-bold">{t('monitoring.monitoring')}</h1>
             </div>
             <div role="tablist" className="flex gap-2 mb-4 sm:mb-6 border-b border-gray-200">
-                {(['calculator', 'song_finder'] as const).map(key => (
+                {(['calculator', 'song_finder', 'acum_prices'] as const).map(key => (
                     <button
                         key={key}
                         role="tab"
@@ -94,7 +95,7 @@ export default function MonitoringPage() {
                     </button>
                 ))}
             </div>
-            {tab === 'song_finder' ? <SongFinderLogs /> : (<>
+            {tab === 'song_finder' ? <SongFinderLogs /> : tab === 'acum_prices' ? <AcumPricesPanel /> : (<>
             {/* Modern Tailwind Table */}
             {isLoading && (
                 <div className="absolute inset-0 bg-white/50 flex items-center justify-center">

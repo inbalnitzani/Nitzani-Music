@@ -19,3 +19,10 @@ entrypoint = "./functions/suggest-songs/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/embed-songs/index.ts"
+
+# Daily from pg_cron (no token), or by an admin from Monitoring. The function
+# checks admin rights itself and throttles everyone else.
+[functions.sync-acum-prices]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/sync-acum-prices/index.ts"
