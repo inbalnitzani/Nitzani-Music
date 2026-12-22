@@ -14,7 +14,8 @@ export interface PriceRow {
     level_2: number;
     level_3: number;
     level_4: number;
-    vat_amount: number;
+    extra_minute: number; // ACUM's price for each minute past four
+    vat_amount?: number;  // old name of extra_minute, until the rename reaches every database
 }
 
 type PriceTable = PriceRow[];
@@ -105,7 +106,7 @@ const CalculatorPage: React.FC = () => {
         if (duration < 5) {
             base = row[`level_${duration}` as keyof PriceRow] as number;
         } else {
-            base = row.level_4 + (duration - 4) * row.vat_amount;
+            base = row.level_4 + (duration - 4) * (row.extra_minute ?? row.vat_amount ?? 0);
         }
         const total = base * SERVICE_FEE;
         setResult({ total });
@@ -213,7 +214,7 @@ const CalculatorPage: React.FC = () => {
                         >
                             <option value="">{t('calculator.select_media')}</option>
                             {mediaOptions.map(media => (
-                                <option key={media} value={media}>{t(`calculator.${media}`)}</option>
+                                <option key={media} value={media}>{t(`calculator.${media}`, { defaultValue: media })}</option>
                             ))}
                         </select>
                     </div>
@@ -229,7 +230,7 @@ const CalculatorPage: React.FC = () => {
                         >
                             <option value="">{t('calculator.select_territory')}</option>
                             {territoryOptions.map(territory => (
-                                <option key={territory} value={territory}>{t(`calculator.${territory}`)}</option>
+                                <option key={territory} value={territory}>{t(`calculator.${territory}`, { defaultValue: territory })}</option>
                             ))}
                         </select>
                     </div>
