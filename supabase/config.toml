@@ -15,9 +15,11 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/suggest-songs/index.ts"
 
+# Re-embedding chosen songs checks admin rights in the function; the backfill of
+# songs with no embedding is open, so pg_cron can call it with no token.
 [functions.embed-songs]
 enabled = true
-verify_jwt = true
+verify_jwt = false
 entrypoint = "./functions/embed-songs/index.ts"
 
 # Daily from pg_cron (no token), or by an admin from Monitoring. The function
