@@ -28,3 +28,10 @@ entrypoint = "./functions/embed-songs/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/sync-acum-prices/index.ts"
+
+# Fills songs.mood / tags / concept_desc from the lyrics. The backfill of untagged
+# songs is open, for pg_cron; re-tagging chosen songs checks admin rights itself.
+[functions.tag-songs]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/tag-songs/index.ts"

@@ -7,6 +7,7 @@ import { corsHeaders, json } from '../_shared/http.ts';
 import {
   CHAT_MODEL, embed, generateJson, GeminiRateLimitError, GeminiTimeoutError, queryText, type ChatTurn,
 } from '../_shared/gemini.ts';
+import { decade } from '../_shared/songs.ts';
 
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 1000;
@@ -31,6 +32,9 @@ interface Candidate {
   genres: string | null;
   keywords: string | null;
   represented: boolean | null;
+  mood: string[] | null;
+  themes: string[] | null;
+  description: string | null;
 }
 
 interface ModelAnswer {
@@ -96,7 +100,10 @@ function describeCandidate(c: Candidate): string {
     c.artists && `artist: ${c.artists}`,
     c.genres && `genres: ${c.genres}`,
     c.keywords && `keywords: ${c.keywords}`,
-    c.year && `year: ${c.year}`,
+    c.description && `about: ${c.description}`,
+    c.mood?.length && `mood: ${c.mood.join(', ')}`,
+    c.themes?.length && `themes: ${c.themes.join(', ')}`,
+    c.year && `year: ${c.year}, ${decade(c.year)}`,
     c.lyrics && `lyrics excerpt: ${c.lyrics.slice(0, LYRICS_EXCERPT).replace(/\s+/g, ' ')}`,
   ].filter(Boolean);
   return fields.join(' | ');

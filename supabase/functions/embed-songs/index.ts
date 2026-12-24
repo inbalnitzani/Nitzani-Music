@@ -17,6 +17,9 @@ interface SongRow {
   title: string | null;
   lyrics: string | null;
   year: number | null;
+  mood: string[] | null;
+  tags: string[] | null;
+  concept_desc: string | null;
   song_artists: { artists: Named }[];
   song_authors: { authors: Named }[];
   song_genres: { genres: Named }[];
@@ -55,7 +58,7 @@ Deno.serve(async req => {
   try {
     let query = admin
       .from('songs')
-      .select('id, title, lyrics, year, song_artists(artists(name)), song_authors(authors(name)), song_genres(genres(name)), song_keywords(keywords(name))');
+      .select('id, title, lyrics, year, mood, tags, concept_desc, song_artists(artists(name)), song_authors(authors(name)), song_genres(genres(name)), song_keywords(keywords(name))');
     query = Array.isArray(songIds)
       ? query.in('id', songIds)
       : query.is('embedding', null).order('id').limit(BATCH_SIZE);
@@ -72,6 +75,9 @@ Deno.serve(async req => {
         authors: names(s.song_authors.map(r => r.authors)),
         genres: names(s.song_genres.map(r => r.genres)),
         keywords: names(s.song_keywords.map(r => r.keywords)),
+        mood: s.mood,
+        themes: s.tags,
+        description: s.concept_desc,
       }))));
 
       for (let i = 0; i < songs.length; i++) {
