@@ -21,6 +21,10 @@ export interface PriceRow {
 type PriceTable = PriceRow[];
 
 const SERVICE_FEE = 1.5;
+// The duration menu offers 1 to 5 minutes. Older versions counted seconds (default 60),
+// and browsers may still have that saved, which priced 60 minutes while showing "up to a minute".
+const DURATIONS = [1, 2, 3, 4, 5];
+const validDuration = (value: unknown) => (DURATIONS.includes(Number(value)) ? Number(value) : 1);
 
 const CalculatorPage: React.FC = () => {
 
@@ -28,7 +32,7 @@ const CalculatorPage: React.FC = () => {
     const [productionType, setProductionType] = useState("עלילתי");
     const [media, setMedia] = useState("");
     const [territory, setTerritory] = useState("");
-    const [duration, setDuration] = useState(60);
+    const [duration, setDuration] = useState(1);
     const [result, setResult] = useState<null | { total: number }>(null);
     const [name, setName] = useState("");
     const [priceTable, setPriceTable] = useState<PriceTable>([]);
@@ -68,7 +72,7 @@ const CalculatorPage: React.FC = () => {
           setProductionType(s.productionType ?? "עלילתי");
           setMedia(s.media ?? "");
           setTerritory(s.territory ?? "");
-          setDuration(s.duration ?? 60);
+          setDuration(validDuration(s.duration));
           setName(s.name ?? "");
           setResult(s.result ?? null);
         }
@@ -103,6 +107,7 @@ const CalculatorPage: React.FC = () => {
         if (!row) return;
 
         let base = 0;
+        if (!DURATIONS.includes(duration)) return;
         if (duration < 5) {
             base = row[`level_${duration}` as keyof PriceRow] as number;
         } else {
@@ -137,7 +142,7 @@ const CalculatorPage: React.FC = () => {
               composition_name: "שם היצירה",
               media: "מדיה",
               production_type: "סוג הפקה",
-              usage_duration_seconds: "משך שימוש (שניות)",
+              usage_duration_seconds: "משך שימוש (דקות)",
               territory: "טריטוריה",
               total: "מחיר"
             },
@@ -240,7 +245,7 @@ const CalculatorPage: React.FC = () => {
                         </label>
                         <select
                             value={duration}
-                            onChange={e => setDuration(Number(e.target.value))}
+                            onChange={e => setDuration(validDuration(e.target.value))}
                             className="select-base w-full"
                         >
                             <option value="1">{t('calculator.duration_1')}</option>
