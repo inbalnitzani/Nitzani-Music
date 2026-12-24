@@ -1,7 +1,8 @@
 // Writes Gemini embeddings into songs.embedding.
 //   { song_ids: [1, 2] }  re-embeds those songs (SongForm calls this after a save)
-//   {}                    embeds the next batch of songs that have no embedding yet (open:
-//                         pg_cron runs it every few minutes at night; see the migration)
+//   {}                    embeds the next batch of songs that have no embedding yet, then
+//                         songs embedded by an older version of the song description
+//                         (open: pg_cron runs it every few minutes at night)
 // Returns { embedded, remaining }; the admin page keeps calling until remaining is 0.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -10,6 +11,11 @@ import { documentText, embedMany, GeminiRateLimitError } from '../_shared/gemini
 import { songDocument } from '../_shared/songs.ts';
 
 const BATCH_SIZE = 50;
+// Bump when songDocument changes, so the backfill rebuilds every song's embedding
+// with the new description. Until then a song keeps its old one, so it stays findable.
+// 2: mood, themes, description and decade.
+const EMBED_VERSION = 2;
+const SONG_FIELDS = 'id, title, lyrics, year, mood, tags, concept_desc, song_artists(artists(name)), song_authors(authors(name)), song_genres(genres(name)), song_keywords(keywords(name))';
 
 type Named = { name?: string } | null;
 interface SongRow {
@@ -56,15 +62,27 @@ Deno.serve(async req => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
   try {
-    let query = admin
-      .from('songs')
-      .select('id, title, lyrics, year, mood, tags, concept_desc, song_artists(artists(name)), song_authors(authors(name)), song_genres(genres(name)), song_keywords(keywords(name))');
-    query = Array.isArray(songIds)
-      ? query.in('id', songIds)
-      : query.is('embedding', null).order('id').limit(BATCH_SIZE);
-    const { data, error } = await query;
-    if (error) throw error;
-    const songs = (data ?? []) as unknown as SongRow[];
+    let songs: SongRow[];
+    if (Array.isArray(songIds)) {
+      const { data, error } = await admin.from('songs').select(SONG_FIELDS).in('id', songIds);
+      if (error) throw error;
+      songs = (data ?? []) as unknown as SongRow[];
+    } else {
+      // Songs missing from the Song Finder first, then stale ones
+      const { data: missing, error } = await admin.from('songs').select(SONG_FIELDS)
+        .is('embedding', null).order('id').limit(BATCH_SIZE);
+      if (error) throw error;
+      songs = (missing ?? []) as unknown as SongRow[];
+      if (songs.length < BATCH_SIZE) {
+        const { data: stale, error: staleError } = await admin.from('songs').select(SONG_FIELDS)
+          .not('embedding', 'is', null).lt('embedding_version', EMBED_VERSION)
+          // not songs still waiting for tag-songs: they'd only be rebuilt again once tagged
+          .or('mood.not.is.null,lyrics.is.null,lyrics.eq.')
+          .order('id').limit(BATCH_SIZE - songs.length);
+        if (staleError) throw staleError;
+        songs = songs.concat((stale ?? []) as unknown as SongRow[]);
+      }
+    }
 
     if (songs.length > 0) {
       const vectors = await embedMany(songs.map(s => documentText(s.title, songDocument({
@@ -83,13 +101,14 @@ Deno.serve(async req => {
       for (let i = 0; i < songs.length; i++) {
         const { error: updateError } = await admin
           .from('songs')
-          .update({ embedding: JSON.stringify(vectors[i]) })
+          .update({ embedding: JSON.stringify(vectors[i]), embedding_version: EMBED_VERSION })
           .eq('id', songs[i].id);
         if (updateError) throw updateError;
       }
     }
 
-    const { count } = await admin.from('songs').select('id', { count: 'exact', head: true }).is('embedding', null);
+    const { count } = await admin.from('songs').select('id', { count: 'exact', head: true })
+      .or(`embedding.is.null,embedding_version.lt.${EMBED_VERSION}`);
     return json({ embedded: songs.length, remaining: count ?? 0 });
   } catch (err) {
     if (err instanceof GeminiRateLimitError) return json({ error: 'Gemini rate limit, wait a minute', rate_limited: true }, 429);
